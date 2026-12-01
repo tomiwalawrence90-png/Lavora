@@ -52,12 +52,125 @@ const GAMES = [
   G("stardew-valley", "Stardew Valley", "Simulation", "Farming · All platforms", "SV"),
   G("the-sims-4", "The Sims 4", "Simulation", "Life sim · PC / Console", "S4"),
   G("tekken-8", "Tekken 8", "Fighting", "Console / PC", "T8"),
-  G("among-us", "Among Us", "Party", "Mobile / PC", "AU")
+  G("among-us", "Among Us", "Party", "Mobile / PC", "AU"),
+  G("clash-royale", "Clash Royale", "Strategy", "Mobile", "CR", { img: null, banner: null, fallback: null }),
+  G("brawl-stars", "Brawl Stars", "Strategy", "Mobile", "BS2", { img: null, banner: null, fallback: null }),
+  G("counter-strike-2", "Counter-Strike 2", "Shooter", "PC", "CS", { img: null, banner: null, fallback: null }),
+  G("hearthstone", "Hearthstone", "Strategy", "PC / Mobile", "HS", { img: null, banner: null, fallback: null }),
+  G("cyberpunk-2077", "Cyberpunk 2077", "RPG", "PC / Console", "CP", { img: null, banner: null, fallback: null }),
+  G("rocket-league-sideswipe", "Rocket League Sideswipe", "Sports", "Mobile", "RS", { img: null, banner: null, fallback: null }),
+  G("pes-2021", "eFootball PES 2021", "Football", "Console / PC", "PE", { img: null, banner: null, fallback: null }),
+  G("dead-by-daylight", "Dead by Daylight", "Horror", "PC / Console / Mobile", "DB", { img: null, banner: null, fallback: null }),
+  G("dying-light-2", "Dying Light 2", "Horror", "PC / Console", "DL", { img: null, banner: null, fallback: null }),
+  G("resident-evil-village", "Resident Evil Village", "Horror", "PC / Console", "RE", { img: null, banner: null, fallback: null }),
+  G("phasmophobia", "Phasmophobia", "Horror", "PC / VR", "PH", { img: null, banner: null, fallback: null }),
+  G("valheim", "Valheim", "Survival", "PC", "VH", { img: null, banner: null, fallback: null }),
+  G("ark-survival-ascended", "ARK: Survival Ascended", "Survival", "PC / Console", "AR", { img: null, banner: null, fallback: null }),
+  G("rust", "Rust", "Survival", "PC / Console", "RU", { img: null, banner: null, fallback: null }),
+  G("terraria", "Terraria", "Sandbox", "PC / Console / Mobile", "TE", { img: null, banner: null, fallback: null }),
+  G("the-last-of-us-part-ii", "The Last of Us Part II", "Action", "PC / PlayStation", "TL", { img: null, banner: null, fallback: null }),
+  G("god-of-war", "God of War", "Action", "PC / PlayStation", "GW", { img: null, banner: null, fallback: null }),
+  G("hogwarts-legacy", "Hogwarts Legacy", "RPG", "PC / Console", "HL", { img: null, banner: null, fallback: null }),
+  G("baldurs-gate-3", "Baldur's Gate 3", "RPG", "PC / Console", "B3", { img: null, banner: null, fallback: null }),
+  G("the-witcher-3", "The Witcher 3", "RPG", "PC / Console", "W3", { img: null, banner: null, fallback: null }),
+  G("destiny-2", "Destiny 2", "Shooter", "PC / Console", "D2", { img: null, banner: null, fallback: null }),
+  G("halo-infinite", "Halo Infinite", "Shooter", "PC / Xbox", "HI", { img: null, banner: null, fallback: null }),
+  G("battlefield-2042", "Battlefield 2042", "Shooter", "PC / Console", "BF", { img: null, banner: null, fallback: null }),
+  G("pubg-battlegrounds", "PUBG: Battlegrounds", "Battle Royale", "PC / Console", "PB", { img: null, banner: null, fallback: null }),
+  G("wild-rift", "League of Legends: Wild Rift", "MOBA", "Mobile", "WR", { img: null, banner: null, fallback: null }),
+  G("honor-of-kings", "Honor of Kings", "MOBA", "Mobile", "HK", { img: null, banner: null, fallback: null }),
+  G("smite", "Smite", "MOBA", "PC / Console", "SM", { img: null, banner: null, fallback: null }),
+  G("need-for-speed-unbound", "Need for Speed Unbound", "Racing", "PC / Console", "NS", { img: null, banner: null, fallback: null }),
+  G("gran-turismo-7", "Gran Turismo 7", "Racing", "PlayStation", "GT", { img: null, banner: null, fallback: null }),
+  G("mario-kart-8", "Mario Kart 8 Deluxe", "Racing", "Switch", "MK", { img: null, banner: null, fallback: null }),
+  G("animal-crossing-nh", "Animal Crossing: New Horizons", "Simulation", "Switch", "AC", { img: null, banner: null, fallback: null }),
+  G("cities-skylines-2", "Cities: Skylines II", "Simulation", "PC / Console", "CS2", { img: null, banner: null, fallback: null }),
+  G("football-manager-25", "Football Manager 2025", "Football", "PC / Mac", "FM2", { img: null, banner: null, fallback: null }),
+  G("street-fighter-6", "Street Fighter 6", "Fighting", "PC / Console", "SF", { img: null, banner: null, fallback: null }),
+  G("mortal-kombat-1", "Mortal Kombat 1", "Fighting", "PC / Console", "MK1", { img: null, banner: null, fallback: null }),
+  G("super-smash-bros-ultimate", "Super Smash Bros. Ultimate", "Fighting", "Switch", "SS", { img: null, banner: null, fallback: null }),
+  G("fall-guys", "Fall Guys", "Party", "PC / Console / Mobile", "FG", { img: null, banner: null, fallback: null }),
+  G("gartic-phone", "Gartic Phone", "Party", "Browser", "GP", { img: null, banner: null, fallback: null }),
+  G("rec-room", "Rec Room", "Party", "PC / VR / Mobile", "RR", { img: null, banner: null, fallback: null }),
+  G("chess", "Chess.com", "Strategy", "Mobile / Web", "CH", { img: null, banner: null, fallback: null }),
+  G("clash-of-clans", "Clash of Clans", "Strategy", "Mobile", "CC", { img: null, banner: null, fallback: null }),
+  G("age-of-empires-ii", "Age of Empires II", "Strategy", "PC", "AE", { img: null, banner: null, fallback: null }),
+  G("civilization-vi", "Sid Meier's Civilization VI", "Strategy", "PC / Console", "CV", { img: null, banner: null, fallback: null }),
+  G("starcraft-ii", "StarCraft II", "Strategy", "PC", "SC", { img: null, banner: null, fallback: null }),
+  G("rainbow-six-mobile", "Rainbow Six Mobile", "Shooter", "Mobile", "R6M", { img: null, banner: null, fallback: null }),
+  G("hitman-3", "HITMAN 3", "Action", "PC / Console", "H3", { img: null, banner: null, fallback: null }),
+  G("assassins-creed-valhalla", "Assassin's Creed Valhalla", "Action", "PC / Console", "AV", { img: null, banner: null, fallback: null }),
+  G("red-dead-redemption-2", "Red Dead Redemption 2", "Action", "PC / Console", "RD", { img: null, banner: null, fallback: null }),
+  G("monster-hunter-world", "Monster Hunter World", "Action", "PC / Console", "MH", { img: null, banner: null, fallback: null }),
+  G("sea-of-thieves", "Sea of Thieves", "Adventure", "PC / Xbox", "ST", { img: null, banner: null, fallback: null }),
+  G("it-takes-two", "It Takes Two", "Adventure", "PC / Console", "IT", { img: null, banner: null, fallback: null }),
+  G("ea-sports-college-football", "EA SPORTS College Football", "Sports", "Console / PC", "CF", { img: null, banner: null, fallback: null }),
+  G("nba-2k25", "NBA 2K25", "Sports", "PC / Console", "2K", { img: null, banner: null, fallback: null }),
+  G("madden-nfl-25", "Madden NFL 25", "Sports", "PC / Console", "MN", { img: null, banner: null, fallback: null }),
+  G("ea-sports-ufc-5", "EA SPORTS UFC 5", "Fighting", "PC / Console", "UF", { img: null, banner: null, fallback: null }),
+  G("project-zomboid", "Project Zomboid", "Survival", "PC", "PZ", { img: null, banner: null, fallback: null }),
+  G("subnautica", "Subnautica", "Survival", "PC / Console", "SN", { img: null, banner: null, fallback: null }),
+  G("raft", "Raft", "Survival", "PC / Console", "RF", { img: null, banner: null, fallback: null }),
+  G("no-mans-sky", "No Man's Sky", "Adventure", "PC / Console", "NM", { img: null, banner: null, fallback: null }),
+  G("pokemon-unite", "Pokémon UNITE", "MOBA", "Mobile / Switch", "PU2", { img: null, banner: null, fallback: null }),
+  G("marvel-rivals", "Marvel Rivals", "Shooter", "PC / Console", "MR", { img: null, banner: null, fallback: null }),
+  G("valorant-mobile", "Valorant Mobile", "Shooter", "Mobile", "VM", { img: null, banner: null, fallback: null }),
+  G("the-finals", "THE FINALS", "Shooter", "PC / Console", "TF", { img: null, banner: null, fallback: null }),
+  G("helldivers-2", "Helldivers 2", "Shooter", "PC / PlayStation", "HD", { img: null, banner: null, fallback: null }),
+  G("payday-3", "PAYDAY 3", "Shooter", "PC / Console", "P3", { img: null, banner: null, fallback: null }),
+  G("left-4-dead-2", "Left 4 Dead 2", "Horror", "PC / Console", "L4", { img: null, banner: null, fallback: null }),
+  G("dead-space", "Dead Space", "Horror", "PC / Console", "DS", { img: null, banner: null, fallback: null }),
+  G("lethal-company", "Lethal Company", "Horror", "PC", "LC", { img: null, banner: null, fallback: null }),
+  G("risk-of-rain-2", "Risk of Rain 2", "Action", "PC / Console", "RR2", { img: null, banner: null, fallback: null }),
+  G("hades", "Hades", "Action", "PC / Console / Switch", "HA", { img: null, banner: null, fallback: null }),
+  G("celeste", "Celeste", "Action", "PC / Console / Switch", "CE", { img: null, banner: null, fallback: null }),
+  G("hollow-knight", "Hollow Knight", "Action", "PC / Console / Switch", "HK2", { img: null, banner: null, fallback: null }),
+  G("elden-ring-nightreign", "Elden Ring Nightreign", "RPG", "PC / Console", "EN", { img: null, banner: null, fallback: null }),
+  G("dark-souls-iii", "Dark Souls III", "RPG", "PC / Console", "DK", { img: null, banner: null, fallback: null }),
+  G("persona-5-royal", "Persona 5 Royal", "RPG", "PC / Console", "P5", { img: null, banner: null, fallback: null }),
+  G("final-fantasy-xiv", "Final Fantasy XIV", "RPG", "PC / PlayStation", "FF14", { img: null, banner: null, fallback: null }),
+  G("world-of-warcraft", "World of Warcraft", "RPG", "PC", "WW", { img: null, banner: null, fallback: null }),
+  G("dofus", "Dofus", "RPG", "PC / Mobile", "DF", { img: null, banner: null, fallback: null }),
+  G("lineage-2m", "Lineage 2M", "RPG", "Mobile", "L2", { img: null, banner: null, fallback: null }),
+  G("royal-match", "Royal Match", "Puzzle", "Mobile", "RM", { img: null, banner: null, fallback: null }),
+  G("candy-crush-saga", "Candy Crush Saga", "Puzzle", "Mobile", "CC2", { img: null, banner: null, fallback: null }),
+  G("wordle", "Wordle", "Puzzle", "Web / Mobile", "WD", { img: null, banner: null, fallback: null }),
+  G("tetris-effect", "Tetris Effect", "Puzzle", "PC / Console", "TT", { img: null, banner: null, fallback: null }),
+  G("portal-2", "Portal 2", "Puzzle", "PC / Console", "P2", { img: null, banner: null, fallback: null })
+  ,G("wuthering-waves", "Wuthering Waves", "RPG", "Action RPG · Mobile / PC / Console", "WW", { img:null,banner:null,fallback:null })
+  ,G("zenless-zone-zero", "Zenless Zone Zero", "RPG", "Action RPG · Mobile / PC / Console", "ZZ", { img:null,banner:null,fallback:null })
+  ,G("call-of-duty-warzone", "Call of Duty: Warzone", "Battle Royale", "PC / Console", "WZ", { img:null,banner:null,fallback:null })
+  ,G("xdefiant", "XDefiant", "Shooter", "PC / Console", "XD", { img:null,banner:null,fallback:null })
+  ,G("palworld", "Palworld", "Survival", "PC / Console", "PW", { img:null,banner:null,fallback:null })
+  ,G("once-human", "Once Human", "Survival", "PC / Mobile", "OH", { img:null,banner:null,fallback:null })
+  ,G("stumble-guys", "Stumble Guys", "Party", "Mobile / PC / Console", "SG", { img:null,banner:null,fallback:null })
+  ,G("pokemon-go", "Pokémon GO", "Adventure", "Mobile", "PG", { img:null,banner:null,fallback:null })
+  ,G("pokemon-scarlet-violet", "Pokémon Scarlet & Violet", "RPG", "Nintendo Switch", "PS", { img:null,banner:null,fallback:null })
+  ,G("splatoon-3", "Splatoon 3", "Shooter", "Nintendo Switch", "SP", { img:null,banner:null,fallback:null })
+  ,G("overwatch", "Overwatch", "Shooter", "PC / Console", "OV", { img:null,banner:null,fallback:null })
+  ,G("dungeon-fighter-online", "Dungeon Fighter Online", "RPG", "PC", "DF", { img:null,banner:null,fallback:null })
+  ,G("warframe", "Warframe", "Action", "PC / Console / Mobile", "WF", { img:null,banner:null,fallback:null })
+  ,G("the-elder-scrolls-online", "The Elder Scrolls Online", "RPG", "PC / Console", "ES", { img:null,banner:null,fallback:null })
+  ,G("final-fantasy-xvi", "Final Fantasy XVI", "RPG", "PC / PlayStation", "F16", { img:null,banner:null,fallback:null })
+  ,G("palia", "Palia", "Simulation", "PC / Switch", "PA", { img:null,banner:null,fallback:null })
+  ,G("the-legend-of-zelda-totk", "Zelda: Tears of the Kingdom", "Adventure", "Nintendo Switch", "ZT", { img:null,banner:null,fallback:null })
+  ,G("the-legend-of-zelda-eow", "Zelda: Echoes of Wisdom", "Adventure", "Nintendo Switch", "ZE", { img:null,banner:null,fallback:null })
+  ,G("honkai-star-rail", "Honkai: Star Rail", "RPG", "Mobile / PC / Console", "HSR", { img:null,banner:null,fallback:null })
+  ,G("teamfight-tactics", "Teamfight Tactics", "Strategy", "PC / Mobile", "TFT", { img:null,banner:null,fallback:null })
+  ,G("ea-sports-fc-26", "EA SPORTS FC 26", "Football", "Console / PC", "FC26", { img:null,banner:null,fallback:null })
+  ,G("nba-2k26", "NBA 2K26", "Sports", "PC / Console", "2K26", { img:null,banner:null,fallback:null })
+  ,G("marvel-snap", "MARVEL SNAP", "Strategy", "Mobile / PC", "MS", { img:null,banner:null,fallback:null })
+  ,G("rocket-racing", "Rocket Racing", "Racing", "PC / Console", "RR", { img:null,banner:null,fallback:null })
+  ,G("the-king-of-fighters-xv", "The King of Fighters XV", "Fighting", "PC / Console", "KOF", { img:null,banner:null,fallback:null })
+  ,G("sea-of-stars", "Sea of Stars", "RPG", "PC / Console / Mobile", "SS", { img:null,banner:null,fallback:null })
+  ,G("the-elder-scrolls-v-skyrim", "The Elder Scrolls V: Skyrim", "RPG", "PC / Console", "ESV", { img:null,banner:null,fallback:null })
+  ,G("limbus-company", "Limbus Company", "RPG", "PC / Mobile", "LC", { img:null,banner:null,fallback:null })
 ];
 const FEATURED = ["ea-sports-fc", "fortnite", "call-of-duty-mobile", "elden-ring", "forza-horizon-5", "league-of-legends", "minecraft", "genshin-impact"];
-const CATEGORIES = ["All", "Football", "Sports", "Shooter", "Battle Royale", "MOBA", "RPG", "Racing", "Sandbox", "Simulation", "Fighting", "Party"];
+const CATEGORIES = ["All", "Football", "Sports", "Shooter", "Battle Royale", "MOBA", "RPG", "Action", "Adventure", "Horror", "Survival", "Puzzle", "Racing", "Sandbox", "Simulation", "Strategy", "Fighting", "Party"];
 const GAME_ALIASES = { "Asphalt": "Asphalt Legends Unite", "PUBG": "PUBG Mobile" };   // names saved by older versions
 const normGames = arr => [...new Set((arr || []).map(n => GAME_ALIASES[n] || n))];
+const storedArray = key => { const value = LS.get(key, []); return Array.isArray(value) ? value : []; };
 const gameByName = n => GAMES.find(g => g.name === (GAME_ALIASES[n] || n));
 // <img> that falls back to the SVG art, then hides itself (the gradient/monogram behind it stays)
 function gameImg(g, kind = "img", cls = "") {
@@ -73,8 +186,8 @@ const bannerUrl = g => g && (g.banner || null);
 // ---------- State ----------
 let currentUser = null, currentProfile = null, chatChannel = null, liveStream = null;
 let authMode = "signup", activeCategory = "All", selectedMedia = null, postsCache = [];
-let myGames = new Set(normGames(JSON.parse(localStorage.getItem("lavora_games") || "[]")));
-let following = new Set(JSON.parse(localStorage.getItem("lavora_following") || "[]"));
+let myGames = new Set(normGames(storedArray("lavora_games")));
+let following = new Set(storedArray("lavora_following"));
 const profileCache = new Map(), seenMessageIds = new Set();
 let feedFilter = "all";
 let likes = new Set(LS.get("lavora_likes", []));
@@ -133,7 +246,7 @@ function show(which) {
   screens.welcome.hidden = which !== "welcome"; screens.auth.hidden = which !== "auth"; screens.onboard.hidden = which !== "onboard"; screens.dash.hidden = which !== "dash";
   window.scrollTo(0, 0);
 }
-const PAGES = ["home", "games", "live", "live-studio", "messages", "saved", "settings", "profile", "post", "user"];
+const PAGES = ["home", "games", "communities", "live", "live-studio", "messages", "private", "saved", "settings", "profile", "post", "user"];
 const BOTTOM = ["home", "games", "live", "messages", "profile"];
 function navigateToPage(name, { push = true, hash = null } = {}) {
   name = String(name).replace("-page", ""); if (!PAGES.includes(name)) name = "home";
@@ -144,13 +257,15 @@ function navigateToPage(name, { push = true, hash = null } = {}) {
   document.querySelectorAll(".sb-link[data-nav]").forEach(b => b.classList.toggle("active", b.dataset.nav === name));
   closeSidebar(); closeMenus();
   if (push && location.hash !== "#" + hash) history.pushState({ page: name, inApp: true }, "", "#" + hash);
-  const pt = { home: "Home", games: "Games", live: "Live", "live-studio": "Live Studio", messages: "Chat", saved: "Saved", settings: "Settings", profile: "Profile", post: "Post", user: "Profile" };
+  const pt = { home: "Home", games: "Games", communities: "Communities", live: "Live", "live-studio": "Live Studio", messages: "Chat", saved: "Saved", settings: "Settings", profile: "Profile", post: "Post", user: "Profile" };
   document.title = "LAVORA | " + (pt[name] || "Home");
   window.scrollTo({ top: 0 });
   if (name === "games") { renderCategories(); renderGames(); renderMyGames(); renderFeatured(); }
+  if (name === "communities") window.lavoraCommunities?.open();
   if (name === "saved") { renderSaved(); if (!postsCache.length) loadPosts().then(renderSaved); }
   if (name !== "live-studio") stopCamera();
   if (name === "messages") loadMessages();
+  if (name === "private" && window.lavoraPrivateChat) window.lavoraPrivateChat.open();
   if (window.lavoraLive) lavoraLive.onPage(name);
   if (name === "profile") { updateProfile(); loadStats(); }
   if (name === "home") loadPosts();
@@ -268,6 +383,7 @@ function finishEnter() {
   history.replaceState({ page: location.hash.slice(1) || "home" }, "", location.hash || "#home");
   syncMyGamesFromProfile(); renderGames(); renderMyGames(); updateNotifBadge();
   if (window.lavoraFeatures) lavoraFeatures.onEnter();
+  if (window.lavoraPrivateChat) lavoraPrivateChat.onEnter();
   if (!LS.get("lavora_welcomed_" + currentUser.id, false)) { LS.set("lavora_welcomed_" + currentUser.id, true); addNotif("Welcome to LAVORA! Share your first post from Home."); }
 }
 
@@ -1095,7 +1211,8 @@ async function doLogout() {
 }
 function resetSession() {
   document.body.classList.remove("on-post"); currentUser = null; currentProfile = null; profileCache.clear(); seenMessageIds.clear(); postsCache = [];
-  get("posts-list").replaceChildren(); get("chat-messages").replaceChildren(); if (window.lavoraFeatures) lavoraFeatures.onLeave(); closeSidebar(); history.replaceState(null, "", location.pathname); show("welcome");
+  get("posts-list").replaceChildren(); get("chat-messages").replaceChildren(); if (window.lavoraFeatures) lavoraFeatures.onLeave();
+  if (window.lavoraPrivateChat) lavoraPrivateChat.onLeave(); closeSidebar(); history.replaceState(null, "", location.pathname); show("welcome");
 }
 async function initializeLavora() {
   renderCategories(); renderGames(); renderMyGames(); updateAuthMode();

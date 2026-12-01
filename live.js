@@ -432,7 +432,7 @@ function onNativeState(ev) {
   if (!host.native || !ev) return;
   if (ev.state === "reconnecting" && state === "LIVE") setState("RECONNECTING", "Connection interrupted. Reconnecting…", "error");
   else if (ev.state === "connected" && state === "RECONNECTING") setState("LIVE", "You are live.", "ok");
-  else if ((ev.state === "failed" || ev.state === "stopped") && (state === "LIVE" || state === "RECONNECTING") && !host.cancel) failLive(ev.message || "Your broadcast ended.", ev.code);
+  else if ((ev.state === "failed" || ev.state === "stopped") && BUSY.includes(state) && !host.cancel) failLive(ev.message || "Your broadcast ended.", ev.code);
   else if (ev.state === "auth") nativeAuth().then(t => { if (t && Native) Native.setAuth({ accessToken: t }); });
 }
 async function goLiveNative(t, chk) {

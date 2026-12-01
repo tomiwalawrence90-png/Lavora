@@ -228,7 +228,7 @@
 <!-- GAMES -->
 <section id="games-page" class="app-page" hidden>
   <span class="eyebrow">Discover</span>
-  <div class="section-top"><h1 class="page-title" style="margin:0">Games</h1><span class="tag" id="game-count">12 games</span></div>
+  <div class="section-top"><h1 class="page-title" style="margin:0">Games</h1><span class="tag" id="game-count">0 games</span></div>
   <div id="featured" class="featured gb" aria-label="Featured games" style="margin-top:16px"></div>
   <section class="block" id="my-games-block" style="margin-top:6px" hidden>
     <div class="section-top"><div><span class="eyebrow">Your lineup</span><h2>My games</h2></div><span class="tag">Tap to remove</span></div>
@@ -237,6 +237,14 @@
   <div class="search-field" style="margin-top:14px"><svg class="ic"><use href="#i-search"/></svg><input type="search" id="game-search" placeholder="Search games" aria-label="Search games"></div>
   <div class="category-strip" id="category-strip" role="tablist" aria-label="Game categories"></div>
   <div class="game-grid" id="game-grid"></div>
+</section>
+
+<!-- COMMUNITIES -->
+<section id="communities-page" class="app-page" hidden>
+  <div class="section-top"><div><span class="eyebrow">Find your people</span><h1 class="page-title" style="margin:0">Communities</h1></div><button id="community-create-open" class="btn btn-primary" type="button">Create community</button></div>
+  <div class="search-field" style="margin:14px 0"><svg class="ic"><use href="#i-search"/></svg><input id="community-search" type="search" placeholder="Search communities"></div>
+  <div id="community-list" class="community-grid"></div>
+  <section id="community-detail" class="community-detail gb" hidden></section>
 </section>
 
 <!-- SAVED -->
@@ -364,7 +372,7 @@
     <div class="chat-heading">
       <img class="chat-art" src="./images/chat-art.svg" alt="" aria-hidden="true">
       <div><span class="eyebrow">Lavora global network</span><h2>Public Chat</h2><p class="muted">One community. Many games. One conversation.</p></div>
-      <span class="online-dot" id="online-dot">● Connecting</span>
+      <div class="chat-heading-actions"><span class="online-dot" id="online-dot">● Connecting</span><button type="button" class="btn btn-outline btn-sm" id="open-private-chat">Private Chat</button></div>
     </div>
     <div id="chat-messages" class="chat-messages" aria-live="polite"></div>
     <form id="public-chat-form" class="chat-input-area">
@@ -372,6 +380,41 @@
       <button type="submit" class="btn btn-primary send-btn" aria-label="Send"><svg class="ic"><use href="#i-send"/></svg></button>
     </form>
     <p id="chat-status" class="form-message"></p>
+  </div>
+</section>
+
+<!-- PRIVATE CHAT -->
+<section id="private-page" class="app-page private-page" hidden>
+  <div class="private-shell gb">
+    <div class="private-head">
+      <div><span class="eyebrow">LAVORA DIRECT</span><h2>Private Messages</h2><p class="muted">Chat one-to-one with anyone on LAVORA.</p></div>
+      <button type="button" class="btn btn-outline btn-sm" id="private-back-public">Public Chat</button>
+    </div>
+    <div class="private-layout">
+      <aside class="private-sidebar">
+        <label for="private-user-search">Find a LAVORA member</label>
+        <input id="private-user-search" type="search" placeholder="Search username or name…" autocomplete="off">
+        <div id="private-search-results" class="private-list"><p class="muted private-empty">Search for someone to start a chat.</p></div>
+        <div class="private-divider"></div>
+        <h3 class="private-list-title">Your conversations</h3>
+        <div id="private-conversations" class="private-list"><p class="muted private-empty">Your chats will appear here.</p></div>
+      </aside>
+      <section class="private-thread">
+        <div id="private-thread-empty" class="private-empty-state"><div class="private-empty-icon">✉</div><h3>Your private space</h3><p class="muted">Choose a member or search for anyone on LAVORA to start a private conversation.</p></div>
+        <div id="private-thread-active" hidden>
+          <header class="private-thread-head">
+            <div id="private-peer-avatar" class="private-avatar">L</div>
+            <div><b id="private-peer-name">LAVORA Member</b><small id="private-peer-handle" class="muted"></small></div>
+          </header>
+          <div id="private-messages" class="private-messages" aria-live="polite"></div>
+          <form id="private-message-form" class="private-composer">
+            <input id="private-message-input" maxlength="2000" autocomplete="off" placeholder="Write a private message…" required>
+            <button class="btn btn-primary" type="submit" aria-label="Send private message">Send</button>
+          </form>
+          <p id="private-status" class="form-message" role="status"></p>
+        </div>
+      </section>
+    </div>
   </div>
 </section>
 
@@ -418,6 +461,7 @@
 <nav class="bottom-nav" aria-label="Main">
   <button class="nav-button active" data-page="home" type="button"><svg class="ic"><use href="#i-home"/></svg><span>Home</span></button>
   <button class="nav-button" data-page="games" type="button"><svg class="ic"><use href="#i-games"/></svg><span>Games</span></button>
+  <button class="nav-button" data-page="communities" type="button"><svg class="ic"><use href="#i-chat"/></svg><span>Communities</span></button>
   <button class="nav-button" data-page="live" type="button"><svg class="ic"><use href="#i-live"/></svg><span>Live</span></button>
   <button class="nav-button" data-page="messages" type="button"><svg class="ic"><use href="#i-chat"/></svg><span>Chat</span></button>
   <button class="nav-button" data-page="profile" type="button"><svg class="ic"><use href="#i-user"/></svg><span>Profile</span></button>
@@ -435,8 +479,10 @@
     <nav class="sb-nav">
       <button type="button" class="sb-link active" data-nav="home"><svg class="ic"><use href="#i-home"/></svg>Home</button>
       <button type="button" class="sb-link" data-nav="games"><svg class="ic"><use href="#i-games"/></svg>Explore Games</button>
+      <button type="button" class="sb-link" data-nav="communities"><svg class="ic"><use href="#i-chat"/></svg>Communities</button>
       <button type="button" class="sb-link" data-nav="live"><svg class="ic"><use href="#i-live"/></svg>Live Arena</button>
       <button type="button" class="sb-link" data-nav="live-studio"><svg class="ic"><use href="#i-video"/></svg>Go Live Studio</button>
+      <button type="button" class="sb-link" data-nav="private"><svg class="ic"><use href="#i-chat"/></svg>Private Messages</button>
       <button type="button" class="sb-link" data-nav="messages"><svg class="ic"><use href="#i-chat"/></svg>Public Chat</button>
       <div class="sb-sep"></div>
       <button type="button" class="sb-link" data-nav="saved"><svg class="ic"><use href="#i-bookmark"/></svg>Saved posts</button>
@@ -577,6 +623,8 @@
 <script src="./seed.js"></script>
 <script src="./script.js"></script>
 <script src="./features.js"></script>
+<script src="./private-chat.js"></script>
+<script src="./communities.js"></script>
 <script src="./live.js"></script>
 <script>
 if ("serviceWorker" in navigator) {

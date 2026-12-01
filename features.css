@@ -175,3 +175,48 @@ html[data-theme="light"] .confirm-row .danger{background:#ff5d7e1f;color:#d93a60
   .streak-count{font-size:72px}
   .stk-img{width:112px;height:112px}
 }
+
+
+/* LAVORA private messages */
+.chat-heading-actions{display:flex;align-items:center;gap:12px;margin-left:auto;flex-wrap:wrap}
+.private-page{padding-bottom:30px}
+.private-shell{max-width:1100px;margin:0 auto;padding:22px}
+.private-head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.private-head h2{font-size:25px;margin:5px 0}
+.private-layout{display:grid;grid-template-columns:minmax(240px,320px) minmax(0,1fr);min-height:560px}
+.private-sidebar{padding:18px 16px 18px 0;border-right:1px solid var(--line);min-width:0}
+.private-sidebar label{display:block}
+.private-list{display:flex;flex-direction:column;gap:6px;margin-top:10px;max-height:260px;overflow:auto}
+.private-divider{height:1px;background:var(--line);margin:18px 0}
+.private-list-title{font-size:14px;margin-bottom:8px}
+.private-empty{font-size:13px;padding:12px 6px;line-height:1.5}
+.private-person{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:10px;border:1px solid transparent;border-radius:13px;background:transparent;color:var(--text);cursor:pointer}
+.private-person:hover,.private-person.selected{background:#8b5cf615;border-color:#8b5cf655}
+.private-avatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#8b5cf6,#3b82f6);display:grid;place-items:center;color:white;font-weight:800;flex-shrink:0;overflow:hidden}
+.private-avatar img{width:100%;height:100%;object-fit:cover}
+.private-person-copy{display:flex;flex-direction:column;min-width:0;flex:1}
+.private-person-copy b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.private-person-copy small{font-size:11px;color:var(--muted)}
+.private-start{font-size:10px;color:var(--mint);font-weight:700}
+.private-thread{min-width:0;display:flex;flex-direction:column;padding-left:18px}
+.private-empty-state{margin:auto;text-align:center;max-width:320px;padding:30px}
+.private-empty-state h3{margin:12px 0 8px}
+.private-empty-icon{font-size:42px;color:var(--violet)}
+.private-thread-head{display:flex;align-items:center;gap:12px;padding:15px 0;border-bottom:1px solid var(--line)}
+.private-thread-head b{display:block}
+.private-thread-head small{display:block;font-size:12px}
+.private-messages{height:410px;overflow:auto;padding:18px 4px;display:flex;flex-direction:column;gap:10px}
+.private-bubble-row{display:flex;justify-content:flex-start}
+.private-bubble-row.mine{justify-content:flex-end}
+.private-bubble{max-width:min(78%,480px);padding:10px 13px;border:1px solid var(--line);border-radius:16px 16px 16px 4px;background:var(--card2);font-size:14px;overflow-wrap:anywhere}
+.private-bubble-row.mine .private-bubble{background:linear-gradient(120deg,#7045cb,#4264d7);border-color:transparent;color:#fff;border-radius:16px 16px 4px 16px}
+.private-bubble time{display:block;text-align:right;font-size:10px;opacity:.65;margin-top:5px}
+.private-composer{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.private-composer input{min-width:0}
+@media(max-width:700px){
+ .private-shell{padding:15px}.private-layout{grid-template-columns:1fr;min-height:0}
+ .private-sidebar{padding:14px 0;border-right:0;border-bottom:1px solid var(--line)}
+ .private-list{max-height:180px}.private-thread{padding:14px 0 0}
+ .private-messages{height:42vh;min-height:260px}
+ .chat-heading-actions{margin-left:0;width:100%;justify-content:space-between}
+}

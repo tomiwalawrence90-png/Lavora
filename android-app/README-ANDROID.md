@@ -17,7 +17,7 @@ face in a corner (picture-in-picture), keeps streaming while you play another ap
 
 ## Using it
 Open the app → sign in → Live → Studio → **Screen + face** → pick a game + title → **Go live**.
-Android asks to record the screen (Android 14+ may ask twice). Then switch to your game; a "LAVORA is live"
+Android asks to record the screen. On Android 14 and newer, allow screen recording in the system prompt; the app passes that permission to Agora before it starts the capture service. Then switch to your game; a "LAVORA is live"
 notification stays up. Come back to LAVORA and press **End broadcast** to stop.
 
 ## Good to know
@@ -32,4 +32,4 @@ notification stays up. Come back to LAVORA and press **End broadcast** to stop.
 Send me the FIRST red error line from Android Studio's Build tab. The most likely culprits are Agora SDK
 class or method names that moved between 4.x versions (in `LavoraScreenPlugin.java`), or a duplicate
 `libc++_shared.so` (the setup already adds a `pickFirst` rule for that).
-Runtime problems: `adb logcat | grep -i lavora`.
+Runtime problems: `adb logcat | grep -i lavora`. Capture startup errors are also shown in the Live Studio status message, including Android permission, camera, and screen-plus-face composition failures.

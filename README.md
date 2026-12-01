@@ -88,3 +88,32 @@ Outfit (UI) and Orbitron (LAVORA wordmark) load from Google Fonts; system fonts 
 
 ## 7.2 changes — Android app
 - `android-app/` is a Capacitor wrapper of the live site plus a native plugin: phone screen + front-camera picture-in-picture, microphone, foreground service, native heartbeat. See `android-app/README-ANDROID.md`.
+
+
+## 8.0 changes — Private Chat (one-to-one)
+- Added a separate **Private Messages** page. Public Chat remains unchanged and available from the existing Chat navigation.
+- Members can search LAVORA profiles by username or display name and start a private one-to-one conversation with any member.
+- Conversations and messages are stored in separate `private_conversations` and `private_messages` tables; they do not use the public `messages` room.
+- Row Level Security restricts conversation/message reads to the two members and message sending to the signed-in sender.
+- Incoming messages use Supabase Realtime.
+
+### Required Supabase setup
+1. Back up the current project and database before deployment.
+2. In Supabase Dashboard → SQL Editor, open `supabase/migrations/20261130_private_chat.sql`, copy its SQL contents into the editor, then run them. Do not paste the file path itself as SQL.
+3. In Supabase → Database → Replication, confirm `private_messages` is enabled for Realtime if your project does not automatically include the publication change from the migration.
+4. Ensure signed-in members can read profiles. If this policy is not already present, run:
+   ```sql
+   create policy "profiles readable by members" on public.profiles
+   for select to authenticated using (true);
+   ```
+5. Deploy the complete project files. Keep the existing Supabase URL/key, Agora function/secrets, and all existing environment settings unchanged.
+
+### Important behavior
+- Private Chat requires an authenticated Supabase account and an internet connection. It intentionally does not pretend to deliver private messages in LAVORA's local/offline demo mode.
+- This feature currently supports text messages only. Public Chat's existing emoji/sticker/photo tools are unchanged.
+- The app source has been updated, but the migration still must be run in the actual Supabase project before the feature can work for users.
+
+## Communities and expanded game catalogue
+- The Communities page includes official game hubs and member-created communities with join/leave and text discussions.
+- Run `supabase/migrations/20261201_communities.sql` by copying the file contents into Supabase SQL Editor. It seeds official hubs for popular games; additional official hubs can be added by inserting rows into `public.communities`.
+- New community features require a signed-in online Supabase account.
