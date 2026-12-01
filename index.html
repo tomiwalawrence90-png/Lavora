@@ -241,8 +241,14 @@
 
 <!-- COMMUNITIES -->
 <section id="communities-page" class="app-page" hidden>
-  <div class="section-top"><div><span class="eyebrow">Find your people</span><h1 class="page-title" style="margin:0">Communities</h1></div><button id="community-create-open" class="btn btn-primary" type="button">Create community</button></div>
-  <div class="search-field" style="margin:14px 0"><svg class="ic"><use href="#i-search"/></svg><input id="community-search" type="search" placeholder="Search communities"></div>
+  <header class="community-hero"><div><span class="eyebrow">PLAY TOGETHER</span><h1>Find your people.</h1><p>Game talk, team ups, clips and conversations from players like you.</p></div><button id="community-create-open" class="btn btn-primary" type="button"><span aria-hidden="true">＋</span> Create a community</button></header>
+  <form id="community-create-form" class="community-create-form gb" hidden>
+    <div class="community-create-title"><div><span class="eyebrow">START SOMETHING</span><h2>Create a community</h2></div><button id="community-create-cancel" class="icon-btn" type="button" aria-label="Cancel">×</button></div>
+    <input name="name" placeholder="Community name" minlength="3" maxlength="60" required>
+    <textarea name="description" placeholder="What is this community about? (optional)" maxlength="300" rows="2"></textarea>
+    <button class="btn btn-primary" type="submit">Create community</button><p id="community-create-status" class="form-message" role="status"></p>
+  </form>
+  <div class="community-toolbar"><div><span class="eyebrow">THE LAVORA NETWORK</span><h2>Explore communities</h2></div><div class="search-field community-search"><svg class="ic"><use href="#i-search"/></svg><input id="community-search" type="search" placeholder="Search games or communities" aria-label="Search communities"></div></div>
   <div id="community-list" class="community-grid"></div>
   <section id="community-detail" class="community-detail gb" hidden></section>
 </section>
@@ -392,11 +398,11 @@
     </div>
     <div class="private-layout">
       <aside class="private-sidebar">
-        <label for="private-user-search">Find a LAVORA member</label>
-        <input id="private-user-search" type="search" placeholder="Search username or name…" autocomplete="off">
+        <div class="private-sidebar-title"><div><span class="eyebrow">YOUR INBOX</span><h3>Messages</h3></div><span class="private-lock" aria-label="Private messages">🔒</span></div>
+        <div class="private-search-wrap"><svg class="ic"><use href="#i-search"/></svg><input id="private-user-search" type="search" placeholder="Find a player…" autocomplete="off" aria-label="Find a LAVORA member"></div>
+        <div class="private-search-caption">FIND PLAYERS</div>
         <div id="private-search-results" class="private-list"><p class="muted private-empty">Search for someone to start a chat.</p></div>
-        <div class="private-divider"></div>
-        <h3 class="private-list-title">Your conversations</h3>
+        <div class="private-list-heading"><h4>Recent chats</h4><span>DIRECT</span></div>
         <div id="private-conversations" class="private-list"><p class="muted private-empty">Your chats will appear here.</p></div>
       </aside>
       <section class="private-thread">
