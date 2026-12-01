@@ -24,7 +24,11 @@ const get = id => document.getElementById(id);
 const icon = (name, cls = "ic") => `<svg class="${cls}"><use href="#i-${name}"/></svg>`;
 
 // img/banner: images/<slug>.jpg (600x800 card art) and images/<slug>-banner.jpg (1600x600). Games without a photo fall back to an SVG.
-const G = (slug, name, cat, meta, mono, o = {}) => ({ id: slug, name, cat, meta, mono, img: `images/${slug}.jpg`, banner: `images/${slug}-banner.jpg`, fallback: `images/${slug}.svg`, ...o });
+const GAME_ART_ALIASES = { "wild-rift":"league-of-legends-wild-rift", "nba-2k25":"nba-2k", "nba-2k26":"nba-2k", "the-elder-scrolls-v-skyrim":"skyrim" };
+const G = (slug, name, cat, meta, mono, o = {}) => {
+  const art = GAME_ART_ALIASES[slug] || slug;
+  return { id: slug, name, cat, meta, mono, img: o.img || `images/${art}.jpg`, banner: o.banner || `images/${art}-banner.jpg`, fallback: `images/${slug}.svg`, ...o, img: o.img === null ? `images/${art}.jpg` : (o.img || `images/${art}.jpg`), banner: o.banner === null ? `images/${art}-banner.jpg` : (o.banner || `images/${art}-banner.jpg`) };
+};
 const GAMES = [
   G("ea-sports-fc", "EA SPORTS FC", "Football", "Console / PC", "FC"),
   G("efootball", "eFootball", "Football", "Mobile / Console", "eF"),
@@ -77,7 +81,7 @@ const GAMES = [
   G("halo-infinite", "Halo Infinite", "Shooter", "PC / Xbox", "HI", { img: null, banner: null, fallback: null }),
   G("battlefield-2042", "Battlefield 2042", "Shooter", "PC / Console", "BF", { img: null, banner: null, fallback: null }),
   G("pubg-battlegrounds", "PUBG: Battlegrounds", "Battle Royale", "PC / Console", "PB", { img: null, banner: null, fallback: null }),
-  G("wild-rift", "League of Legends: Wild Rift", "MOBA", "Mobile", "WR", { img: null, banner: null, fallback: null }),
+  G("wild-rift", "League of Legends: Wild Rift", "MOBA", "Mobile", "WR", { img: "images/league-of-legends-wild-rift.jpg", banner: "images/league-of-legends-wild-rift-banner.jpg", fallback: null }),
   G("honor-of-kings", "Honor of Kings", "MOBA", "Mobile", "HK", { img: null, banner: null, fallback: null }),
   G("smite", "Smite", "MOBA", "PC / Console", "SM", { img: null, banner: null, fallback: null }),
   G("need-for-speed-unbound", "Need for Speed Unbound", "Racing", "PC / Console", "NS", { img: null, banner: null, fallback: null }),
@@ -105,7 +109,7 @@ const GAMES = [
   G("sea-of-thieves", "Sea of Thieves", "Adventure", "PC / Xbox", "ST", { img: null, banner: null, fallback: null }),
   G("it-takes-two", "It Takes Two", "Adventure", "PC / Console", "IT", { img: null, banner: null, fallback: null }),
   G("ea-sports-college-football", "EA SPORTS College Football", "Sports", "Console / PC", "CF", { img: null, banner: null, fallback: null }),
-  G("nba-2k25", "NBA 2K25", "Sports", "PC / Console", "2K", { img: null, banner: null, fallback: null }),
+  G("nba-2k25", "NBA 2K25", "Sports", "PC / Console", "2K", { img: "images/nba-2k.jpg", banner: "images/nba-2k-banner.jpg", fallback: null }),
   G("madden-nfl-25", "Madden NFL 25", "Sports", "PC / Console", "MN", { img: null, banner: null, fallback: null }),
   G("ea-sports-ufc-5", "EA SPORTS UFC 5", "Fighting", "PC / Console", "UF", { img: null, banner: null, fallback: null }),
   G("project-zomboid", "Project Zomboid", "Survival", "PC", "PZ", { img: null, banner: null, fallback: null }),
@@ -165,9 +169,45 @@ const GAMES = [
   ,G("sea-of-stars", "Sea of Stars", "RPG", "PC / Console / Mobile", "SS", { img:null,banner:null,fallback:null })
   ,G("the-elder-scrolls-v-skyrim", "The Elder Scrolls V: Skyrim", "RPG", "PC / Console", "ESV", { img:null,banner:null,fallback:null })
   ,G("limbus-company", "Limbus Company", "RPG", "PC / Mobile", "LC", { img:null,banner:null,fallback:null })
+  ,G("8-ball-pool", "8 Ball Pool", "Sports", "Mobile / Web", "8B")
+  ,G("arc-raiders", "ARC Raiders", "Shooter", "PC / Console", "AR")
+  ,G("block-blast", "Block Blast!", "Puzzle", "Mobile", "BB")
+  ,G("call-of-duty", "Call of Duty", "Shooter", "PC / Console", "COD")
+  ,G("coin-master", "Coin Master", "Casual", "Mobile", "CM")
+  ,G("color-block-jam", "Color Block Jam", "Puzzle", "Mobile", "CB")
+  ,G("count-masters", "Count Masters", "Casual", "Mobile", "CT")
+  ,G("deadlock", "Deadlock", "MOBA", "PC", "DL")
+  ,G("delta-force", "Delta Force", "Shooter", "PC / Console / Mobile", "DF")
+  ,G("gardenscapes", "Gardenscapes", "Puzzle", "Mobile", "GS")
+  ,G("geometry-dash", "Geometry Dash", "Platformer", "Mobile / PC", "GD")
+  ,G("hades-2", "Hades II", "Action", "PC / Console", "H2")
+  ,G("hay-day", "Hay Day", "Simulation", "Mobile", "HD")
+  ,G("hole-io", "Hole.io", "Casual", "Mobile / Web", "HO")
+  ,G("homescapes", "Homescapes", "Puzzle", "Mobile", "HS")
+  ,G("ludo-king", "Ludo King", "Board", "Mobile / Web", "LK")
+  ,G("magic-tiles-3", "Magic Tiles 3", "Rhythm", "Mobile", "MT")
+  ,G("monopoly-go", "MONOPOLY GO!", "Board", "Mobile", "MG")
+  ,G("monster-hunter-outlanders", "Monster Hunter Outlanders", "Action", "Mobile", "MO")
+  ,G("monster-hunter-wilds", "Monster Hunter Wilds", "Action", "PC / Console", "MW")
+  ,G("my-talking-tom-2", "My Talking Tom 2", "Simulation", "Mobile", "TT")
+  ,G("nba-2k", "NBA 2K", "Sports", "Console / PC", "2K")
+  ,G("nba-2k-mobile", "NBA 2K Mobile", "Sports", "Mobile", "2KM")
+  ,G("path-of-exile", "Path of Exile", "RPG", "PC / Console", "PO")
+  ,G("pizza-ready", "Pizza Ready!", "Casual", "Mobile", "PR")
+  ,G("pokemon-tcg-pocket", "Pokémon TCG Pocket", "Strategy", "Mobile", "PT")
+  ,G("raid-shadow-legends", "RAID: Shadow Legends", "RPG", "Mobile / PC", "RS")
+  ,G("snake-clash", "Snake Clash", "Casual", "Mobile", "SC")
+  ,G("subway-surfers", "Subway Surfers", "Action", "Mobile", "SS")
+  ,G("subway-surfers-city", "Subway Surfers City", "Action", "Mobile", "SC")
+  ,G("team-fortress-2", "Team Fortress 2", "Shooter", "PC", "TF")
+  ,G("temple-run-2", "Temple Run 2", "Action", "Mobile", "TR")
+  ,G("township", "Township", "Simulation", "Mobile / PC", "TW")
+  ,G("uno", "UNO!", "Party", "Mobile / PC / Console", "UN")
+  ,G("vita-mahjong", "Vita Mahjong", "Puzzle", "Mobile", "VM")
+  ,G("whiteout-survival", "Whiteout Survival", "Strategy", "Mobile", "WS")
 ];
 const FEATURED = ["ea-sports-fc", "fortnite", "call-of-duty-mobile", "elden-ring", "forza-horizon-5", "league-of-legends", "minecraft", "genshin-impact"];
-const CATEGORIES = ["All", "Football", "Sports", "Shooter", "Battle Royale", "MOBA", "RPG", "Action", "Adventure", "Horror", "Survival", "Puzzle", "Racing", "Sandbox", "Simulation", "Strategy", "Fighting", "Party"];
+const CATEGORIES = ["All", "Football", "Sports", "Shooter", "Battle Royale", "MOBA", "RPG", "Action", "Adventure", "Horror", "Survival", "Puzzle", "Racing", "Sandbox", "Simulation", "Strategy", "Fighting", "Party", "Casual", "Board", "Platformer", "Rhythm"];
 const GAME_ALIASES = { "Asphalt": "Asphalt Legends Unite", "PUBG": "PUBG Mobile" };   // names saved by older versions
 const normGames = arr => [...new Set((arr || []).map(n => GAME_ALIASES[n] || n))];
 const storedArray = key => { const value = LS.get(key, []); return Array.isArray(value) ? value : []; };
