@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="./style.css">
 <link rel="stylesheet" href="./features.css">
 <link rel="stylesheet" href="./live.css">
+<link rel="stylesheet" href="./communities.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -51,6 +52,9 @@
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
     <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M6 14.5l6-6 6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></symbol>
     <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></symbol>
   </defs>
 </svg>
@@ -240,17 +244,22 @@
 </section>
 
 <!-- COMMUNITIES -->
-<section id="communities-page" class="app-page" hidden>
-  <header class="community-hero"><div><span class="eyebrow">PLAY TOGETHER</span><h1>Find your people.</h1><p>Game talk, team ups, clips and conversations from players like you.</p></div><button id="community-create-open" class="btn btn-primary" type="button"><span aria-hidden="true">＋</span> Create a community</button></header>
-  <form id="community-create-form" class="community-create-form gb" hidden>
-    <div class="community-create-title"><div><span class="eyebrow">START SOMETHING</span><h2>Create a community</h2></div><button id="community-create-cancel" class="icon-btn" type="button" aria-label="Cancel">×</button></div>
-    <input name="name" placeholder="Community name" minlength="3" maxlength="60" required>
-    <textarea name="description" placeholder="What is this community about? (optional)" maxlength="300" rows="2"></textarea>
-    <button class="btn btn-primary" type="submit">Create community</button><p id="community-create-status" class="form-message" role="status"></p>
-  </form>
-  <div class="community-toolbar"><div><span class="eyebrow">THE LAVORA NETWORK</span><h2>Explore communities</h2></div><div class="search-field community-search"><svg class="ic"><use href="#i-search"/></svg><input id="community-search" type="search" placeholder="Search games or communities" aria-label="Search communities"></div></div>
-  <div id="community-list" class="community-grid"></div>
-  <section id="community-detail" class="community-detail gb" hidden></section>
+<section id="communities-page" class="app-page cm-page" hidden>
+  <div id="community-directory">
+    <header class="cm-head">
+      <div><span class="eyebrow">Play together</span><h1 class="page-title">Communities</h1></div>
+      <button id="community-create-open" class="btn btn-primary btn-sm cm-create-btn" type="button"><svg class="ic"><use href="#i-plus"/></svg><span>Create</span></button>
+    </header>
+    <div class="search-field cm-search"><svg class="ic"><use href="#i-search"/></svg><input id="community-search" type="search" placeholder="Search games or communities" aria-label="Search communities"></div>
+    <div class="cm-filters" id="community-filters" role="tablist" aria-label="Filter communities">
+      <button type="button" class="cat active" data-filter="all" role="tab" aria-selected="true">All</button>
+      <button type="button" class="cat" data-filter="joined" role="tab" aria-selected="false">Joined</button>
+      <button type="button" class="cat" data-filter="official" role="tab" aria-selected="false">Game hubs</button>
+      <button type="button" class="cat" data-filter="member" role="tab" aria-selected="false">Player made</button>
+    </div>
+    <div id="community-list" class="cm-grid"></div>
+  </div>
+  <section id="community-detail" class="cm-detail" hidden></section>
 </section>
 
 <!-- SAVED -->
@@ -312,7 +321,7 @@
 
 <!-- LIVE STUDIO -->
 <section id="live-studio-page" class="app-page" hidden>
-  <button type="button" id="back-to-live" class="btn btn-ghost btn-sm back-btn">← Back to live</button>
+  <button type="button" id="back-to-live" class="btn btn-ghost btn-sm back-btn"><svg class="ic"><use href="#i-back"/></svg>Back to live</button>
   <div class="st-head">
     <div><span class="eyebrow">Creator studio</span><h1 class="page-title">LIVE STUDIO</h1></div>
     <span id="live-state-chip" class="st-chip">Offline</span>
@@ -576,6 +585,25 @@
 </div>
 
 <!-- ===== GAME DETAIL SHEET ===== -->
+<div id="community-create-sheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="community-create-title">
+  <div class="sheet-backdrop" data-close="community-create-sheet"></div>
+  <div class="sheet-panel gb">
+    <div class="sheet-head">
+      <button type="button" class="icon-btn" data-close="community-create-sheet" aria-label="Close"><svg class="ic"><use href="#i-close"/></svg></button>
+      <h2 id="community-create-title">Create a community</h2>
+      <span class="head-spacer"></span>
+    </div>
+    <form id="community-create-form" class="sheet-body" novalidate>
+      <label for="community-name">Name</label>
+      <input id="community-name" name="name" placeholder="e.g. Late Night Squad" minlength="3" maxlength="60" autocomplete="off" required>
+      <label for="community-description">Description <span class="count">optional</span></label>
+      <textarea id="community-description" name="description" placeholder="What is this community about?" maxlength="300" rows="3"></textarea>
+      <button class="btn btn-primary btn-block" type="submit" style="margin-top:18px">Create community</button>
+      <p id="community-create-status" class="form-message" role="status"></p>
+    </form>
+  </div>
+</div>
+
 <div id="game-sheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="game-sheet-name">
   <div class="sheet-backdrop" data-close="game-sheet"></div>
   <div class="sheet-panel gb">

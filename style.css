@@ -652,3 +652,20 @@ html[data-theme="light"] .detail-comment-form{background:#ffffffd9;backdrop-filt
 .community-detail{padding:18px;margin-top:14px}.community-detail-head{padding:22px 4px 16px}.community-detail-head h2{font-size:26px;margin:6px 0}.community-actions{padding-bottom:16px;border-bottom:1px solid #ffffff16}
 .community-post-form{display:grid;gap:10px;padding:18px 0;border-bottom:1px solid #ffffff16}.community-post-form textarea{min-height:90px;resize:vertical}.community-posts{display:grid;gap:10px;padding-top:14px}
 .community-post{padding:16px;border-radius:16px;background:var(--card2)}.community-post h3{font-size:17px;margin-bottom:8px}.community-post p{white-space:pre-wrap;line-height:1.5}.community-post small{display:block;color:var(--muted);margin-top:12px}
+
+/* =========================================
+   8.1 — shared polish (buttons, back arrows, header, banners)
+========================================= */
+/* One back-button look everywhere: icon chevron + label, no text arrows */
+.btn.back-btn,.back-btn{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 16px 0 9px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:13px;font-weight:700;box-shadow:none}
+.btn.back-btn:hover,.back-btn:hover{border-color:var(--violet);background:var(--card2)}
+.back-btn .ic{width:20px;height:20px}
+html[data-theme="light"] .back-btn{border-color:var(--line);background:#fff;box-shadow:0 1px 6px #1b1e4a12}
+.private-thread-back{background:var(--card2)!important;color:var(--text)!important;border:1px solid var(--line)!important}
+/* text that sits on photos/gradients is always light, in both themes */
+.feat-meta,.feat-meta h3,.feat-meta .eyebrow{color:#fff}
+.feat-meta .eyebrow{color:#7fe7c7}
+.feat-meta h3{text-shadow:0 2px 14px #0008}
+/* header: tagline only when there is room (it was wrapping to 3 lines on phones) */
+.brand-tag{white-space:nowrap}
+@media(max-width:560px){.brand-tag{display:none}}

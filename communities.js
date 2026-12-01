@@ -1,105 +1,368 @@
+/* LAVORA — Communities
+   Depends on globals from script.js: db, currentUser, currentProfile, GAMES, gameImg,
+   fetchProfiles, nameFor, toast, openSheet, closeSheet, navigateToPage.
+   Detail pages have their own URL (#communities/<slug>) so the browser/phone back button works. */
 (() => {
   const $ = id => document.getElementById(id);
-  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  const user = () => typeof currentUser !== "undefined" ? currentUser?.id || null : null;
-  let rows = [], current = null, sortMode = "hot", busy = false;
+  const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const icon = (name, cls = "ic") => `<svg class="${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+  const userId = () => (typeof currentUser !== "undefined" && currentUser ? currentUser.id : null);
+  const online = () => typeof db !== "undefined" && !!db && !!userId() && !(typeof localMode !== "undefined" && localMode);
+  const notify = msg => (typeof toast === "function" ? toast(msg) : console.error(msg));
+  const shortDate = d => new Date(d).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const initial = s => String(s || "L").trim().slice(0, 1).toUpperCase() || "L";
+  const gameFor = c => (c.is_official && typeof GAMES !== "undefined" ? GAMES.find(g => g.id === c.game_slug) : null);
 
-  async function open() {
-    const list = $("community-list"), detail = $("community-detail");
-    if (!list) return;
-    detail.hidden = true; list.hidden = false;
-    list.innerHTML = '<p class="muted">Loading communities…</p>';
-    if (typeof db === "undefined" || !db || !user()) {
-      list.innerHTML = '<p class="muted">Sign in with an online LAVORA account to explore communities.</p>'; return;
+  const state = {
+    list: [], joined: new Set(), loadedAt: 0,
+    filter: "all", query: "",
+    active: null, isMember: false, sort: "hot", token: 0, voting: false
+  };
+
+  /* ---------- directory ---------- */
+  async function open(slug) {
+    const directory = $("community-directory"), detail = $("community-detail");
+    if (!directory || !detail) return;
+    slug = slug || api.pending; api.pending = null;
+    if (!online()) { showDirectory(); $("community-list").innerHTML = '<p class="cm-note">Sign in with an online LAVORA account to explore communities.</p>'; return; }
+    if (!slug) showDirectory();
+    if (!state.list.length || Date.now() - state.loadedAt > 60000) {
+      if (!state.list.length) $("community-list").innerHTML = '<div class="cm-skeleton"></div><div class="cm-skeleton"></div><div class="cm-skeleton"></div>';
+      const ok = await loadDirectory();
+      if (!ok) return;
     }
-    const {data,error} = await db.from("communities").select("*").order("is_official",{ascending:false}).order("name");
-    if (error) { list.textContent = "Communities are not set up yet. Copy the contents of supabase/migrations/20261201_communities.sql into Supabase SQL Editor."; return; }
-    rows = data || []; render();
+    if (slug) {
+      const found = state.list.find(c => c.slug === slug);
+      if (found) return showCommunity(found, { push: false });
+      showDirectory(); notify("That community could not be found");
+    }
+    renderDirectory();
   }
 
-  function render() {
-    const q = $("community-search").value.trim().toLowerCase(), box = $("community-list");
-    box.replaceChildren();
-    rows.filter(c => (c.name+" "+c.description+" "+(c.game_slug||"")).toLowerCase().includes(q)).forEach(c => {
-      const b = document.createElement("button"); b.className = "community-card";
-      const letter = (c.name||"L").trim().slice(0,1).toUpperCase();
-      b.innerHTML = `<span class="community-card-art ${c.is_official?"official":"member"}"><span class="community-card-letter">${esc(letter)}</span><i>${c.is_official?"✦":"#"}</i></span><span class="community-card-copy"><span class="community-badge">${c.is_official?"OFFICIAL GAME HUB":"PLAYER COMMUNITY"}</span><h3>${esc(c.name)}</h3><p>${esc(c.description||"A place for players to connect.")}</p><small>${c.game_slug?"🎮 "+esc(c.game_slug):"Created by a LAVORA player"}</small></span><span class="community-card-arrow" aria-hidden="true">↗</span>`;
-      const game = c.is_official && typeof GAMES !== "undefined" ? GAMES.find(g=>g.id===c.game_slug) : null;
-      if(game) { const art=b.querySelector(".community-card-art"); const img=gameImg(game); img.className="community-game-art-img"; img.alt=`${game.name} artwork`; img.addEventListener("load",()=>art.classList.add("has-game-art"),{once:true}); art.append(img); }
-      b.onclick = () => show(c); box.append(b);
-    });
-    if (!box.children.length) box.innerHTML = '<div class="community-no-results"><span>⌕</span><h3>No communities found</h3><p>Try another search, or create the space you’re looking for.</p></div>';
-  }
-
-  async function show(c) {
-    current = c; const list = $("community-list"), d = $("community-detail");
-    list.hidden = true; d.hidden = false;
-    d.innerHTML = `<div class="community-detail-top"><button class="community-back" id="community-back" type="button">← <span>All communities</span></button><span class="community-badge">${c.is_official?"✦ OFFICIAL GAME HUB":"# PLAYER COMMUNITY"}</span></div><div class="community-cover ${c.is_official?"official":"member"}"><div class="community-cover-mark">${esc((c.name||"L").trim().slice(0,1).toUpperCase())}</div><div><span>${c.game_slug?"GAME COMMUNITY":"LAVORA COMMUNITY"}</span><h2>${esc(c.name)}</h2><p>${esc(c.description||"A place for players to connect and share.")}</p></div><button class="btn btn-outline community-join" id="community-join">Join community</button></div><div class="community-feed-layout"><div class="community-feed-main"><div class="community-feed-title"><div><span class="eyebrow">COMMUNITY FEED</span><h3>Posts & discussions</h3></div><div class="community-sort"><button type="button" data-sort="hot" class="${sortMode==="hot"?"active":""}">🔥 Hot</button><button type="button" data-sort="new" class="${sortMode==="new"?"active":""}">New</button></div></div><form id="community-post-form" class="community-post-form"><div class="community-compose-avatar">${esc((typeof currentProfile!=="undefined"&&currentProfile?.display_name||"Y").slice(0,1).toUpperCase())}</div><div class="community-compose-fields"><input name="title" placeholder="Give your post a title" maxlength="160" required><textarea name="content" placeholder="Share a tip, ask a question, or start a discussion…" maxlength="5000" required><\/textarea><div class="community-compose-footer"><small>Keep it friendly. This is your community.</small><button class="btn btn-primary" type="submit">Post <span>↗</span></button></div></div></form><div id="community-posts" class="community-posts">Loading posts…</div></div><aside class="community-about"><span class="eyebrow">ABOUT THIS COMMUNITY</span><h3>${esc(c.name)}</h3><p>${esc(c.description||"A place for players to connect and share.")}</p><div class="community-about-rule"></div><div class="community-about-meta"><span>${c.is_official?"✦ LAVORA verified":"♧ Member created"}</span><span>🎮 ${esc(c.game_slug||"All games")}</span></div></aside></div>`;
-    const coverGame=c.is_official&&typeof GAMES!=="undefined"?GAMES.find(g=>g.id===c.game_slug):null;
-    if(coverGame){const cover=d.querySelector(".community-cover"),image=gameImg(coverGame,"banner");image.className="community-game-banner-img";image.alt=`${coverGame.name} banner artwork`;cover.prepend(image);image.addEventListener("load",()=>cover.classList.add("has-game-art"),{once:true});}
-    $("community-back").onclick = () => { d.hidden=true; list.hidden=false; };
-    const {data:membership} = await db.from("community_members").select("user_id").eq("community_id",c.id).eq("user_id",user()).maybeSingle();
-    const join = $("community-join"); join.textContent = membership ? "Joined · Leave" : "＋ Join community"; join.classList.toggle("joined",!!membership);
-    join.onclick = async () => { join.disabled=true; const res = membership ? await db.from("community_members").delete().eq("community_id",c.id).eq("user_id",user()) : await db.from("community_members").insert({community_id:c.id,user_id:user()}); if(res.error){join.disabled=false;alert(res.error.message);}else show(c); };
-    const postForm = $("community-post-form"); postForm.hidden = !membership;
-    postForm.onsubmit = async e => { e.preventDefault(); if(!membership)return; const f=e.currentTarget; const res=await db.from("community_posts").insert({community_id:c.id,author_id:user(),title:f.querySelector('[name="title"]').value.trim(),content:f.querySelector('[name="content"]').value.trim()}); if(res.error)alert(res.error.message);else show(c); };
-    d.querySelectorAll("[data-sort]").forEach(b=>b.onclick=()=>{sortMode=b.dataset.sort;d.querySelectorAll("[data-sort]").forEach(x=>x.classList.toggle("active",x===b));loadPosts(c.id);});
-    await loadPosts(c.id);
-  }
-
-  function authorName(id) { try { return typeof nameFor === "function" ? nameFor(id) : "LAVORA player"; } catch (_) { return "LAVORA player"; } }
-  async function loadPosts(communityId) {
-    const box=$("community-posts"); if(!box)return; box.innerHTML='<p class="muted">Loading discussions…</p>';
-    const {data,error}=await db.from("community_posts").select("id,title,content,created_at,author_id").eq("community_id",communityId).order("created_at",{ascending:false}).limit(50);
-    if(error){box.textContent=error.message;return;} if(!data?.length){box.innerHTML='<div class="community-zero-posts"><span>✦</span><h3>It’s quiet in here.</h3><p>Be the first to start a discussion.</p></div>';return;}
-    const ids=data.map(p=>p.id);
-    const [voteRes, commentRes] = await Promise.all([
-      db.from("community_post_votes").select("post_id,user_id,value").in("post_id",ids),
-      db.from("community_comments").select("post_id").in("post_id",ids)
+  async function loadDirectory() {
+    const list = $("community-list");
+    const [communities, memberships] = await Promise.all([
+      db.from("communities").select("*").order("is_official", { ascending: false }).order("name"),
+      db.from("community_members").select("community_id").eq("user_id", userId())
     ]);
-    if(voteRes.error||commentRes.error){box.textContent=(voteRes.error||commentRes.error).message;return;}
-    const votes=voteRes.data||[], comments=commentRes.data||[], score=Object.create(null),mine=Object.create(null),commentCounts=Object.create(null);
-    votes.forEach(v=>{score[v.post_id]=(score[v.post_id]||0)+v.value;if(v.user_id===user())mine[v.post_id]=v.value;});
-    comments.forEach(c=>commentCounts[c.post_id]=(commentCounts[c.post_id]||0)+1);
-    if(sortMode==="hot") data.sort((a,b)=>{const sa=score[a.id]||0,sb=score[b.id]||0;return (sb-Math.log10((Date.now()-new Date(b.created_at).getTime())/3600000+2))-(sa-Math.log10((Date.now()-new Date(a.created_at).getTime())/3600000+2));});
-    box.replaceChildren();
-    data.forEach(p=>{
-      const article=document.createElement("article");article.className="community-post";article.dataset.postId=p.id;
-      const date=new Date(p.created_at).toLocaleDateString(undefined,{month:"short",day:"numeric"}),name=authorName(p.author_id),vote=mine[p.id]||0;
-      article.innerHTML=`<div class="reddit-vote-rail"><button type="button" class="reddit-vote up ${vote===1?"active":""}" data-vote="1" aria-label="Upvote">▲</button><b>${score[p.id]||0}</b><button type="button" class="reddit-vote down ${vote===-1?"active":""}" data-vote="-1" aria-label="Downvote">▼</button></div><div class="reddit-post-body"><div class="reddit-post-meta"><span class="reddit-author-avatar">${esc(name.slice(0,1).toUpperCase())}</span><b>${esc(name)}</b><span>·</span><time>${esc(date)}</time></div><h3>${esc(p.title)}</h3><p>${esc(p.content)}</p><div class="reddit-post-actions"><button type="button" class="reddit-comment-toggle">▤ <span>${commentCounts[p.id]||0} comments</span></button><span>◉ Community post</span></div><div class="reddit-comments" hidden><div class="reddit-comment-list"></div><form class="reddit-comment-form"><input name="content" maxlength="2000" placeholder="Add a comment…" required><button type="submit" aria-label="Send comment">↗</button></form></div></div>`;
-      article.querySelectorAll("[data-vote]").forEach(btn=>btn.onclick=()=>castVote(p.id,Number(btn.dataset.vote),btn));
-      article.querySelector(".reddit-comment-toggle").onclick=()=>toggleComments(article,p.id);
-      article.querySelector(".reddit-comment-form").onsubmit=e=>sendComment(e,p.id,article);
-      box.append(article);
+    if (communities.error) {
+      list.innerHTML = '<p class="cm-note">Communities are not set up yet. Run <b>supabase/migrations/20261201_communities.sql</b> in the Supabase SQL Editor.</p>';
+      return false;
+    }
+    state.list = communities.data || [];
+    state.joined = new Set((memberships.data || []).map(m => m.community_id));
+    state.loadedAt = Date.now();
+    return true;
+  }
+
+  function showDirectory() {
+    $("community-directory").hidden = false;
+    $("community-detail").hidden = true;
+    state.token++; state.active = null;
+  }
+
+  function renderDirectory() {
+    const list = $("community-list"), q = state.query.trim().toLowerCase();
+    const rows = state.list.filter(c => {
+      if (state.filter === "joined" && !state.joined.has(c.id)) return false;
+      if (state.filter === "official" && !c.is_official) return false;
+      if (state.filter === "member" && c.is_official) return false;
+      return !q || `${c.name} ${c.description || ""} ${c.game_slug || ""}`.toLowerCase().includes(q);
+    });
+    list.replaceChildren();
+    if (!rows.length) {
+      const joinedEmpty = state.filter === "joined" && !q;
+      list.innerHTML = `<div class="cm-empty">${icon("users", "ic xl")}<h3>${joinedEmpty ? "You haven't joined any communities" : "No communities found"}</h3><p>${joinedEmpty ? "Join a game hub to see its discussions here." : "Try another search, or create the space you are looking for."}</p>${joinedEmpty ? "" : '<button type="button" class="btn btn-primary btn-sm" data-cm-create>Create a community</button>'}</div>`;
+      return;
+    }
+    const frag = document.createDocumentFragment();
+    rows.forEach(c => {
+      const card = document.createElement("button");
+      card.type = "button"; card.className = "cm-card";
+      const joined = state.joined.has(c.id);
+      card.innerHTML = `<span class="cm-art ${c.is_official ? "official" : "member"}"><span class="cm-letter">${esc(initial(c.name))}</span></span>
+        <span class="cm-copy"><span class="cm-badge ${joined ? "joined" : ""}">${joined ? icon("check", "ic cm-tick") + "Joined" : c.is_official ? "Game hub" : "Player made"}</span><h3>${esc(c.name)}</h3><p>${esc(c.description || "A place for players to connect.")}</p></span>`;
+      const game = gameFor(c);
+      if (game) {
+        const art = card.querySelector(".cm-art"), img = gameImg(game);
+        img.alt = ""; img.addEventListener("load", () => art.classList.add("has-art"), { once: true });
+        art.append(img);
+      }
+      card.addEventListener("click", () => showCommunity(c, { push: true }));
+      frag.append(card);
+    });
+    list.append(frag);
+  }
+
+  /* ---------- detail ---------- */
+  async function showCommunity(community, { push = true } = {}) {
+    const token = ++state.token;
+    state.active = community; state.isMember = state.joined.has(community.id);
+    const directory = $("community-directory"), detail = $("community-detail");
+    directory.hidden = true; detail.hidden = false;
+    window.scrollTo({ top: 0 });
+    if (push && location.hash !== "#communities/" + community.slug) history.pushState({ page: "communities", inApp: true }, "", "#communities/" + community.slug);
+    document.title = "LAVORA | " + community.name;
+
+    const kind = community.is_official ? "Official game hub" : "Player community";
+    const desc = community.description || "A place for players to connect and share.";
+    detail.innerHTML = `
+      <div class="cm-topbar"><button class="cm-back" id="community-back" type="button">${icon("back")}<span>Communities</span></button><span class="cm-badge">${kind}</span></div>
+      <div class="cm-cover ${community.is_official ? "official" : "member"}">
+        <div class="cm-mark" aria-hidden="true">${esc(initial(community.name))}</div>
+        <div class="cm-cover-copy"><span class="eyebrow">${community.game_slug ? "Game community" : "LAVORA community"}</span><h2>${esc(community.name)}</h2><p>${esc(desc)}</p></div>
+        <button class="btn cm-join" id="community-join" type="button"></button>
+      </div>
+      <div class="cm-layout">
+        <div class="cm-main">
+          <div class="cm-feed-head"><div><span class="eyebrow">Community feed</span><h3>Posts &amp; discussions</h3></div>
+            <div class="cm-sort" role="group" aria-label="Sort posts"><button type="button" data-sort="hot">Hot</button><button type="button" data-sort="new">New</button></div></div>
+          <div id="community-compose"></div>
+          <div id="community-posts" class="cm-posts" aria-live="polite"><div class="cm-skeleton"></div><div class="cm-skeleton"></div></div>
+        </div>
+        <aside class="cm-about"><span class="eyebrow">About</span><h3>${esc(community.name)}</h3><p>${esc(desc)}</p>
+          <dl><div><dt>Type</dt><dd>${community.is_official ? "LAVORA verified" : "Member created"}</dd></div><div><dt>Game</dt><dd>${esc(gameFor(community)?.name || "All games")}</dd></div></dl></aside>
+      </div>`;
+
+    const game = gameFor(community);
+    if (game) {
+      const cover = detail.querySelector(".cm-cover"), img = gameImg(game, "banner");
+      img.alt = ""; img.addEventListener("load", () => cover.classList.add("has-art"), { once: true });
+      cover.prepend(img);
+    }
+    $("community-back").addEventListener("click", goToDirectory);
+    $("community-join").addEventListener("click", toggleMembership);
+    detail.querySelectorAll("[data-sort]").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.sort === state.sort);
+      btn.addEventListener("click", () => {
+        state.sort = btn.dataset.sort;
+        detail.querySelectorAll("[data-sort]").forEach(b => b.classList.toggle("active", b === btn));
+        loadPosts();
+      });
+    });
+    renderMembership();
+    await loadPosts(token);
+  }
+
+  function goToDirectory() {
+    // Came from the directory inside the app? Use real history so the stack stays clean.
+    if (history.state && history.state.inApp && /^#communities\//.test(location.hash)) history.back();
+    else { history.replaceState({ page: "communities", inApp: true }, "", "#communities"); showDirectory(); document.title = "LAVORA | Communities"; renderDirectory(); }
+  }
+
+  function renderMembership() {
+    const join = $("community-join"), compose = $("community-compose");
+    if (!join || !state.active) return;
+    join.className = "btn cm-join" + (state.isMember ? " joined" : "");
+    join.disabled = false;
+    join.innerHTML = state.isMember ? icon("check") + "Joined" : icon("plus") + "Join";
+    join.setAttribute("aria-pressed", String(state.isMember));
+    if (!state.isMember) {
+      compose.innerHTML = '<p class="cm-join-hint">Join this community to post, comment and vote.</p>';
+      return;
+    }
+    compose.innerHTML = `<form id="community-post-form" class="cm-compose"><div class="cm-avatar" aria-hidden="true">${esc(initial((typeof currentProfile !== "undefined" && currentProfile?.display_name) || "You"))}</div>
+      <div><input name="title" placeholder="Give your post a title" maxlength="160" required aria-label="Post title"><textarea name="content" placeholder="Share a tip, ask a question, or start a discussion..." maxlength="5000" required aria-label="Post text"></textarea>
+      <div class="cm-compose-foot"><small>Keep it friendly.</small><button class="btn btn-primary btn-sm" type="submit">Post</button></div></div></form>`;
+    $("community-post-form").addEventListener("submit", submitPost);
+  }
+
+  async function toggleMembership() {
+    const c = state.active, join = $("community-join");
+    if (!c || !join) return;
+    if (state.isMember && !confirm(`Leave ${c.name}?`)) return;
+    join.disabled = true;
+    const res = state.isMember
+      ? await db.from("community_members").delete().eq("community_id", c.id).eq("user_id", userId())
+      : await db.from("community_members").insert({ community_id: c.id, user_id: userId() });
+    if (res.error) { join.disabled = false; notify(res.error.message); return; }
+    state.isMember = !state.isMember;
+    state.isMember ? state.joined.add(c.id) : state.joined.delete(c.id);
+    renderMembership();
+    await loadPosts();                       // comment forms depend on membership
+  }
+
+  async function submitPost(event) {
+    event.preventDefault();
+    const form = event.currentTarget, btn = form.querySelector('[type="submit"]'), c = state.active;
+    if (!c || !state.isMember) return;
+    btn.disabled = true;
+    const { error } = await db.from("community_posts").insert({
+      community_id: c.id, author_id: userId(),
+      title: form.elements.title.value.trim(), content: form.elements.content.value.trim()
+    });
+    btn.disabled = false;
+    if (error) { notify(error.message); return; }
+    form.reset(); state.sort = "new";
+    document.querySelectorAll("[data-sort]").forEach(b => b.classList.toggle("active", b.dataset.sort === "new"));
+    await loadPosts();
+  }
+
+  /* ---------- posts ---------- */
+  function hotScore(post, score) {
+    const hours = (Date.now() - new Date(post.created_at).getTime()) / 3600000;
+    return score - Math.log10(hours + 2);
+  }
+
+  async function loadPosts(token = state.token) {
+    const box = $("community-posts"), c = state.active;
+    if (!box || !c) return;
+    const { data, error } = await db.from("community_posts").select("id,title,content,created_at,author_id").eq("community_id", c.id).order("created_at", { ascending: false }).limit(50);
+    if (token !== state.token) return;
+    if (error) { box.innerHTML = `<p class="cm-note">${esc(error.message)}</p>`; return; }
+    if (!data?.length) {
+      box.innerHTML = `<div class="cm-empty">${icon("comment", "ic xl")}<h3>It is quiet in here</h3><p>${state.isMember ? "Be the first to start a discussion." : "Join the community to start the first discussion."}</p></div>`;
+      return;
+    }
+    const ids = data.map(p => p.id);
+    const [votes, comments] = await Promise.all([
+      db.from("community_post_votes").select("post_id,user_id,value").in("post_id", ids),
+      db.from("community_comments").select("post_id").in("post_id", ids),
+      typeof fetchProfiles === "function" ? fetchProfiles(data.map(p => p.author_id)) : null
+    ]).then(r => [r[0], r[1]]);
+    if (token !== state.token) return;
+    if (votes.error || comments.error) { box.innerHTML = `<p class="cm-note">${esc((votes.error || comments.error).message)}</p>`; return; }
+    const scores = Object.create(null), mine = Object.create(null), counts = Object.create(null);
+    (votes.data || []).forEach(v => { scores[v.post_id] = (scores[v.post_id] || 0) + v.value; if (v.user_id === userId()) mine[v.post_id] = v.value; });
+    (comments.data || []).forEach(m => { counts[m.post_id] = (counts[m.post_id] || 0) + 1; });
+    if (state.sort === "hot") data.sort((a, b) => hotScore(b, scores[b.id] || 0) - hotScore(a, scores[a.id] || 0));
+    const frag = document.createDocumentFragment();
+    data.forEach(post => frag.append(buildPost(post, scores[post.id] || 0, mine[post.id] || 0, counts[post.id] || 0)));
+    box.replaceChildren(frag);
+  }
+
+  function buildPost(post, score, myVote, commentCount) {
+    const el = document.createElement("article");
+    el.className = "cm-post"; el.dataset.postId = post.id; el.dataset.score = score; el.dataset.mine = myVote; el.dataset.comments = commentCount;
+    const author = typeof nameFor === "function" ? nameFor(post.author_id) : "LAVORA player";
+    el.innerHTML = `<div class="cm-votes">
+        <button type="button" class="cm-vote up" data-vote="1" aria-label="Upvote" aria-pressed="false">${icon("up")}</button>
+        <span class="cm-score" aria-live="polite"></span>
+        <button type="button" class="cm-vote down" data-vote="-1" aria-label="Downvote" aria-pressed="false">${icon("down")}</button></div>
+      <div class="cm-body">
+        <div class="cm-meta"><span class="cm-avatar sm" aria-hidden="true">${esc(initial(author))}</span><b>${esc(author)}</b><span aria-hidden="true">·</span><time>${esc(shortDate(post.created_at))}</time></div>
+        <h3>${esc(post.title)}</h3><p>${esc(post.content)}</p>
+        <div class="cm-actions"><button type="button" class="cm-act" data-comments aria-expanded="false">${icon("comment")}<span class="cm-count"></span></button></div>
+        <div class="cm-comments" hidden><div class="cm-comment-list"></div></div>
+      </div>`;
+    paintPost(el);
+    el.querySelectorAll("[data-vote]").forEach(b => b.addEventListener("click", () => castVote(el, Number(b.dataset.vote))));
+    el.querySelector("[data-comments]").addEventListener("click", () => toggleComments(el));
+    return el;
+  }
+
+  function paintPost(el) {
+    const mine = Number(el.dataset.mine), n = Number(el.dataset.comments);
+    el.querySelector(".cm-score").textContent = el.dataset.score;
+    el.querySelectorAll("[data-vote]").forEach(b => { const on = Number(b.dataset.vote) === mine; b.classList.toggle("active", on); b.setAttribute("aria-pressed", String(on)); });
+    el.querySelector(".cm-count").textContent = n === 1 ? "1 comment" : `${n} comments`;
+  }
+
+  async function castVote(el, value) {
+    if (state.voting) return;
+    state.voting = true;
+    const postId = el.dataset.postId, prev = Number(el.dataset.mine), uid = userId();
+    let res;
+    if (prev === value) res = await db.from("community_post_votes").delete().eq("post_id", postId).eq("user_id", uid);
+    else if (prev) res = await db.from("community_post_votes").update({ value }).eq("post_id", postId).eq("user_id", uid);
+    else res = await db.from("community_post_votes").insert({ post_id: postId, user_id: uid, value });
+    state.voting = false;
+    if (res.error) { notify(res.error.message); return; }
+    const next = prev === value ? 0 : value;
+    el.dataset.score = Number(el.dataset.score) - prev + next;   // update in place: no reload, open comments stay open
+    el.dataset.mine = next;
+    paintPost(el);
+  }
+
+  async function toggleComments(el) {
+    const panel = el.querySelector(".cm-comments"), btn = el.querySelector("[data-comments]");
+    panel.hidden = !panel.hidden;
+    btn.setAttribute("aria-expanded", String(!panel.hidden));
+    if (panel.hidden) return;
+    if (state.isMember && !panel.querySelector("form")) {
+      const form = document.createElement("form");
+      form.className = "cm-comment-form";
+      form.innerHTML = `<input name="content" maxlength="2000" placeholder="Add a comment..." aria-label="Add a comment" required><button class="cm-send" type="submit" aria-label="Send comment">${icon("send")}</button>`;
+      form.addEventListener("submit", e => sendComment(e, el));
+      panel.append(form);
+    } else if (!state.isMember && !panel.querySelector(".cm-join-hint")) {
+      panel.insertAdjacentHTML("beforeend", '<p class="cm-join-hint" style="margin:0">Join this community to comment.</p>');
+    }
+    await loadComments(el);
+  }
+
+  async function loadComments(el) {
+    const list = el.querySelector(".cm-comment-list");
+    list.innerHTML = '<p class="muted small" style="margin:0">Loading comments...</p>';
+    const { data, error } = await db.from("community_comments").select("id,author_id,content,created_at").eq("post_id", el.dataset.postId).order("created_at", { ascending: true }).limit(100);
+    if (error) { list.innerHTML = `<p class="muted small">${esc(error.message)}</p>`; return; }
+    if (typeof fetchProfiles === "function") await fetchProfiles((data || []).map(c => c.author_id));
+    list.replaceChildren();
+    if (!data?.length) { list.innerHTML = '<p class="muted small" style="margin:0">No comments yet. Start the discussion.</p>'; return; }
+    data.forEach(cm => {
+      const item = document.createElement("div"); item.className = "cm-comment";
+      item.innerHTML = `<b>${esc(typeof nameFor === "function" ? nameFor(cm.author_id) : "LAVORA player")}</b><time>${esc(shortDate(cm.created_at))}</time><p>${esc(cm.content)}</p>`;
+      list.append(item);
     });
   }
 
-  async function castVote(postId,value,button) {
-    if(busy)return;busy=true;const row=button.closest(".community-post"),{data:mine}=await db.from("community_post_votes").select("value").eq("post_id",postId).eq("user_id",user()).maybeSingle();let result;
-    if(mine?.value===value)result=await db.from("community_post_votes").delete().eq("post_id",postId).eq("user_id",user());
-    else if(mine)result=await db.from("community_post_votes").update({value}).eq("post_id",postId).eq("user_id",user());
-    else result=await db.from("community_post_votes").insert({post_id:postId,user_id:user(),value});
-    busy=false;if(result.error){alert(result.error.message);return;}await loadPosts(current.id);
+  async function sendComment(event, el) {
+    event.preventDefault();
+    const form = event.currentTarget, input = form.elements.content, btn = form.querySelector("button"), content = input.value.trim();
+    if (!content) return;
+    btn.disabled = true;
+    const { error } = await db.from("community_comments").insert({ post_id: el.dataset.postId, author_id: userId(), content });
+    btn.disabled = false;
+    if (error) { notify(error.message); return; }
+    input.value = "";
+    el.dataset.comments = Number(el.dataset.comments) + 1;
+    paintPost(el);
+    await loadComments(el);
   }
 
-  async function toggleComments(article,postId) {
-    const panel=article.querySelector(".reddit-comments");panel.hidden=!panel.hidden;if(panel.hidden)return;
-    const list=panel.querySelector(".reddit-comment-list");list.innerHTML='<p class="muted">Loading comments…</p>';
-    const {data,error}=await db.from("community_comments").select("id,author_id,content,created_at").eq("post_id",postId).order("created_at",{ascending:true}).limit(100);
-    if(error){list.textContent=error.message;return;}list.replaceChildren();if(!data?.length){list.innerHTML='<p class="reddit-no-comments">No comments yet. Start the discussion.</p>';return;}
-    data.forEach(c=>{const item=document.createElement("div");item.className="reddit-comment";item.innerHTML=`<b>${esc(authorName(c.author_id))}</b><p>${esc(c.content)}</p><time>${esc(new Date(c.created_at).toLocaleDateString(undefined,{month:"short",day:"numeric"}))}</time>`;list.append(item);});
+  /* ---------- create (modal sheet, only opened by the Create button) ---------- */
+  function openCreate() {
+    if (!online()) { notify("Sign in with an online account to create a community."); return; }
+    const form = $("community-create-form");
+    form.reset(); setStatus("");
+    openSheet("community-create-sheet");
+    setTimeout(() => form.elements.name.focus(), 60);
   }
 
-  async function sendComment(e,postId,article) {
-    e.preventDefault();const form=e.currentTarget,input=form.querySelector('[name="content"]'),content=input.value.trim();if(!content)return;
-    const btn=form.querySelector("button");btn.disabled=true;const {error}=await db.from("community_comments").insert({post_id:postId,author_id:user(),content});btn.disabled=false;
-    if(error){alert(error.message);return;}input.value="";await loadPosts(current.id);const refreshed=$(`[data-post-id="${CSS.escape(postId)}"]`);if(refreshed)await toggleComments(refreshed,postId);
+  function setStatus(msg, isError) {
+    const s = $("community-create-status");
+    s.textContent = msg; s.classList.toggle("error", !!isError);
   }
 
-  $("community-search")?.addEventListener("input",render);
-  const createForm=$("community-create-form");
-  $("community-create-open")?.addEventListener("click",()=>{if(!user())return alert("Sign in first.");createForm.hidden=!createForm.hidden;if(!createForm.hidden)createForm.querySelector('[name="name"]').focus();});
-  $("community-create-cancel")?.addEventListener("click",()=>{createForm.hidden=true;createForm.reset();});
-  createForm?.addEventListener("submit",async e=>{e.preventDefault();const f=e.currentTarget,name=f.querySelector('[name="name"]').value.trim(),description=f.querySelector('[name="description"]').value.trim(),slug=name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-"+Math.random().toString(36).slice(2,6),submit=f.querySelector('[type="submit"]'),status=$("community-create-status");submit.disabled=true;status.textContent="Creating your community…";const {data,error}=await db.from("communities").insert({name,slug,description,creator_id:user()}).select("*").single();submit.disabled=false;if(error){status.textContent=error.message;status.classList.add("error");return;}await db.from("community_members").insert({community_id:data.id,user_id:user()});status.textContent="";createForm.hidden=true;createForm.reset();rows.push(data);render();show(data);});
-  window.lavoraCommunities={open};
+  async function submitCreate(event) {
+    event.preventDefault();
+    const form = event.currentTarget, btn = form.querySelector('[type="submit"]');
+    const name = form.elements.name.value.trim(), description = form.elements.description.value.trim();
+    if (name.length < 3) { setStatus("Give your community a name of at least 3 characters.", true); return; }
+    const slug = (name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "community") + "-" + Math.random().toString(36).slice(2, 6);
+    btn.disabled = true; setStatus("Creating your community...");
+    const { data, error } = await db.from("communities").insert({ name, slug, description, creator_id: userId() }).select("*").single();
+    if (error) { btn.disabled = false; setStatus(error.message, true); return; }
+    const { error: joinError } = await db.from("community_members").insert({ community_id: data.id, user_id: userId() });
+    btn.disabled = false;
+    if (joinError) { setStatus(joinError.message, true); return; }
+    state.list.push(data); state.joined.add(data.id);
+    closeSheet("community-create-sheet");
+    await showCommunity(data, { push: true });
+  }
+
+  /* ---------- wiring ---------- */
+  $("community-search")?.addEventListener("input", e => { state.query = e.target.value; renderDirectory(); });
+  $("community-filters")?.addEventListener("click", e => {
+    const chip = e.target.closest("[data-filter]"); if (!chip) return;
+    state.filter = chip.dataset.filter;
+    $("community-filters").querySelectorAll("[data-filter]").forEach(b => { const on = b === chip; b.classList.toggle("active", on); b.setAttribute("aria-selected", String(on)); });
+    renderDirectory();
+  });
+  $("community-create-open")?.addEventListener("click", openCreate);
+  $("community-list")?.addEventListener("click", e => { if (e.target.closest("[data-cm-create]")) openCreate(); });
+  $("community-create-form")?.addEventListener("submit", submitCreate);
+
+  const api = { open, pending: null };
+  window.lavoraCommunities = api;
 })();

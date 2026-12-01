@@ -315,6 +315,7 @@ function route(h, push = false) {
   h = h || "home"; const i = h.indexOf("/"), base = i < 0 ? h : h.slice(0, i), arg = i < 0 ? "" : decodeURIComponent(h.slice(i + 1));
   if (base === "post" && arg) return openPost(arg, { push });
   if (base === "user" && arg) return openUser(arg, { push });
+  if (base === "communities" && arg && window.lavoraCommunities) { window.lavoraCommunities.pending = arg; return navigateToPage("communities", { push, hash: "communities/" + encodeURIComponent(arg) }); }
   navigateToPage(base === "post" || base === "user" ? "home" : base, { push });
 }
 function goBack() { if (history.state && history.state.inApp) history.back(); else navigateToPage("home"); }
@@ -475,7 +476,7 @@ async function loadStats() {
   if (localMode) return;
   try {
     const { count, error } = await db.from("posts").select("id", { count: "exact", head: true }).eq("user_id", currentUser.id);
-    if (!error && count !== null) get("stat-posts").textContent = count + localCount;
+    if (!error && typeof count === "number") get("stat-posts").textContent = count + localCount;
   } catch (_) {}
 }
 
