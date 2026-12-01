@@ -115,5 +115,5 @@ Outfit (UI) and Orbitron (LAVORA wordmark) load from Google Fonts; system fonts 
 
 ## Communities and expanded game catalogue
 - The Communities page includes official game hubs and member-created communities with join/leave and text discussions.
-- Run `supabase/migrations/20261201_communities.sql` by copying the file contents into Supabase SQL Editor. It seeds official hubs for popular games; additional official hubs can be added by inserting rows into `public.communities`.
+- Run `supabase/migrations/20261201_communities.sql` by copying the file contents into Supabase SQL Editor. It seeds official hubs for popular games and creates the membership, post, vote, and comment tables with row-level security.
 - New community features require a signed-in online Supabase account.

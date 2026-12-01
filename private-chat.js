@@ -91,6 +91,7 @@
       requireOnline();
       if(channel){await db.removeChannel(channel);channel=null;}
       activeConversation=c;activePeer=p;
+      $("private-shell")?.classList.add("thread-open");
       $("private-thread-empty").hidden=true;$("private-thread-active").hidden=false;
       $("private-peer-avatar").innerHTML=avatarMarkup(p);$("private-peer-name").textContent=label(p);
       $("private-peer-handle").textContent=handle(p);
@@ -118,6 +119,7 @@
   function open() {
     if(opening)return;opening=true;
     if(!me()){status("Sign in to use private messages.","error");opening=false;return;}
+    if(!activeConversation) $("private-shell")?.classList.remove("thread-open");
     loadConversations();
     const q=$("private-user-search");if(q)q.focus();
     if(activeConversation) openConversation(activeConversation,activePeer).finally(()=>opening=false);
@@ -126,6 +128,7 @@
   function init() {
     $("open-private-chat")?.addEventListener("click",()=>navigateToPage("private"));
     $("private-back-public")?.addEventListener("click",()=>navigateToPage("messages"));
+    $("private-thread-back")?.addEventListener("click",()=>{$("private-shell")?.classList.remove("thread-open");if(location.hash!=="#private")history.replaceState({page:"private",inApp:true},"","#private");});
     $("private-user-search")?.addEventListener("input",e=>{clearTimeout(searchTimer);const q=e.target.value;searchTimer=setTimeout(()=>searchMembers(q),250);});
     $("private-message-form")?.addEventListener("submit",async e=>{e.preventDefault();const value=$("private-message-input").value;try{status("Sending…");await sendMessage(value);status("");}catch(err){status(err.message,"error");}});
   }

@@ -391,7 +391,7 @@
 
 <!-- PRIVATE CHAT -->
 <section id="private-page" class="app-page private-page" hidden>
-  <div class="private-shell gb">
+  <div id="private-shell" class="private-shell gb">
     <div class="private-head">
       <div><span class="eyebrow">LAVORA DIRECT</span><h2>Private Messages</h2><p class="muted">Chat one-to-one with anyone on LAVORA.</p></div>
       <button type="button" class="btn btn-outline btn-sm" id="private-back-public">Public Chat</button>
@@ -409,6 +409,7 @@
         <div id="private-thread-empty" class="private-empty-state"><div class="private-empty-icon">✉</div><h3>Your private space</h3><p class="muted">Choose a member or search for anyone on LAVORA to start a private conversation.</p></div>
         <div id="private-thread-active" hidden>
           <header class="private-thread-head">
+            <button type="button" id="private-thread-back" class="private-thread-back" aria-label="Back to chats"><svg class="ic"><use href="#i-back"/></svg></button>
             <div id="private-peer-avatar" class="private-avatar">L</div>
             <div><b id="private-peer-name">LAVORA Member</b><small id="private-peer-handle" class="muted"></small></div>
           </header>
@@ -467,8 +468,7 @@
 <nav class="bottom-nav" aria-label="Main">
   <button class="nav-button active" data-page="home" type="button"><svg class="ic"><use href="#i-home"/></svg><span>Home</span></button>
   <button class="nav-button" data-page="games" type="button"><svg class="ic"><use href="#i-games"/></svg><span>Games</span></button>
-  <button class="nav-button" data-page="communities" type="button"><svg class="ic"><use href="#i-chat"/></svg><span>Communities</span></button>
-  <button class="nav-button" data-page="live" type="button"><svg class="ic"><use href="#i-live"/></svg><span>Live</span></button>
+  <button class="nav-button" data-page="communities" type="button"><svg class="ic"><use href="#i-chat"/></svg><span>Groups</span></button>
   <button class="nav-button" data-page="messages" type="button"><svg class="ic"><use href="#i-chat"/></svg><span>Chat</span></button>
   <button class="nav-button" data-page="profile" type="button"><svg class="ic"><use href="#i-user"/></svg><span>Profile</span></button>
 </nav>

@@ -247,7 +247,7 @@ function show(which) {
   window.scrollTo(0, 0);
 }
 const PAGES = ["home", "games", "communities", "live", "live-studio", "messages", "private", "saved", "settings", "profile", "post", "user"];
-const BOTTOM = ["home", "games", "live", "messages", "profile"];
+const BOTTOM = ["home", "games", "communities", "messages", "profile"];
 function navigateToPage(name, { push = true, hash = null } = {}) {
   name = String(name).replace("-page", ""); if (!PAGES.includes(name)) name = "home";
   PAGES.forEach(p => { const el = get(p + "-page"); if (el) el.hidden = p !== name; });

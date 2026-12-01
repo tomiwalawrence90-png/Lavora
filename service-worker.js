@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "lavora-v15";
+const CACHE_NAME = "lavora-v16";
 
 const APP_FILES = [
   "./",
