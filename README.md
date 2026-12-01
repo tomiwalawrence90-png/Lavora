@@ -117,3 +117,11 @@ Outfit (UI) and Orbitron (LAVORA wordmark) load from Google Fonts; system fonts 
 - The Communities page includes official game hubs and member-created communities with join/leave and text discussions.
 - Run `supabase/migrations/20261201_communities.sql` by copying the file contents into Supabase SQL Editor. It seeds official hubs for popular games and creates the membership, post, vote, and comment tables with row-level security.
 - New community features require a signed-in online Supabase account.
+
+## Shared likes & comments, live updates, and the "+" button
+- **Home-feed likes and comments are now shared.** Before, they were saved only in each phone's browser, so a second phone could never see them. They now live in `post_likes` and `post_comments` and update on every device within a moment (Supabase Realtime), with a 20-second catch-up check and an instant refresh when the phone wakes up or reconnects.
+- **Run `supabase/migrations/20261202_engagement_realtime.sql` once** (copy the contents into the SQL Editor). It also turns on Realtime for community votes, comments and new posts. Until it is run, likes and comments keep working on-device only and the app shows a one-time hint.
+- Likes and comments on old real posts that were only saved on a device are replaced by the shared ones. Demo posts and device-only posts still work on-device.
+- Community pages now update votes and comment counts in place, and show a "New posts · tap to load" pill when someone else posts.
+- **Bottom bar:** Groups was replaced by a centre **+** (new post / new community). Communities is in the sidebar menu.
+- Service-worker cache is now `lavora-v18`.

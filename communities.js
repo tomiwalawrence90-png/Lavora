@@ -16,8 +16,10 @@
   const state = {
     list: [], joined: new Set(), loadedAt: 0,
     filter: "all", query: "",
-    active: null, isMember: false, sort: "hot", token: 0, voting: false
+    active: null, isMember: false, sort: "hot", token: 0, voting: false,
+    chan: null, poll: null
   };
+  let refreshTimer = null;
 
   /* ---------- directory ---------- */
   async function open(slug) {
@@ -58,7 +60,7 @@
   function showDirectory() {
     $("community-directory").hidden = false;
     $("community-detail").hidden = true;
-    state.token++; state.active = null;
+    state.token++; state.active = null; pause();
   }
 
   function renderDirectory() {
@@ -141,6 +143,7 @@
       });
     });
     renderMembership();
+    resume();
     await loadPosts(token);
   }
 
@@ -291,9 +294,9 @@
     await loadComments(el);
   }
 
-  async function loadComments(el) {
+  async function loadComments(el, quiet = false) {
     const list = el.querySelector(".cm-comment-list");
-    list.innerHTML = '<p class="muted small" style="margin:0">Loading comments...</p>';
+    if (!quiet) list.innerHTML = '<p class="muted small" style="margin:0">Loading comments...</p>';
     const { data, error } = await db.from("community_comments").select("id,author_id,content,created_at").eq("post_id", el.dataset.postId).order("created_at", { ascending: true }).limit(100);
     if (error) { list.innerHTML = `<p class="muted small">${esc(error.message)}</p>`; return; }
     if (typeof fetchProfiles === "function") await fetchProfiles((data || []).map(c => c.author_id));
@@ -318,6 +321,54 @@
     el.dataset.comments = Number(el.dataset.comments) + 1;
     paintPost(el);
     await loadComments(el);
+  }
+
+  /* ---------- live updates: votes, comments and new posts show up without reloading ---------- */
+  async function refreshDisplayed() {   // updates numbers in place so open comment boxes and typed text stay untouched
+    const box = $("community-posts"), c = state.active;
+    if (!box || !c || state.voting || document.hidden || !online()) return;
+    const els = [...box.querySelectorAll(".cm-post")]; if (!els.length) return;
+    const ids = els.map(el => el.dataset.postId), token = state.token;
+    const [votes, comments] = await Promise.all([
+      db.from("community_post_votes").select("post_id,user_id,value").in("post_id", ids),
+      db.from("community_comments").select("post_id").in("post_id", ids)
+    ]);
+    if (token !== state.token || state.voting || votes.error || comments.error) return;
+    const scores = Object.create(null), mine = Object.create(null), counts = Object.create(null);
+    (votes.data || []).forEach(v => { scores[v.post_id] = (scores[v.post_id] || 0) + v.value; if (v.user_id === userId()) mine[v.post_id] = v.value; });
+    (comments.data || []).forEach(m => { counts[m.post_id] = (counts[m.post_id] || 0) + 1; });
+    els.forEach(el => {
+      const id = el.dataset.postId, n = counts[id] || 0, grew = n !== Number(el.dataset.comments);
+      el.dataset.score = scores[id] || 0; el.dataset.mine = mine[id] || 0; el.dataset.comments = n; paintPost(el);
+      if (grew && !el.querySelector(".cm-comments").hidden) loadComments(el, true);
+    });
+  }
+  const schedule = () => { clearTimeout(refreshTimer); refreshTimer = setTimeout(refreshDisplayed, 250); };
+  function onNewPost(p) {
+    const r = p.new; if (!r || !state.active || r.community_id !== state.active.id || r.author_id === userId()) return;
+    const box = $("community-posts"); if (!box || box.querySelector(".cm-new-pill")) return;
+    const b = document.createElement("button"); b.type = "button"; b.className = "cm-new-pill"; b.textContent = "New posts \u00b7 tap to load";
+    b.addEventListener("click", () => loadPosts()); box.prepend(b);
+  }
+  function resume() {
+    if (!online()) return;
+    if (!state.chan) {
+      state.chan = db.channel("lavora-communities")
+        .on("postgres_changes", { event: "*", schema: "public", table: "community_post_votes" }, schedule)
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "community_comments" }, schedule)
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "community_posts" }, onNewPost)
+        .subscribe(status => { if (status === "SUBSCRIBED") schedule(); });
+    }
+    clearInterval(state.poll); state.poll = setInterval(() => { if (!document.hidden) refreshDisplayed(); }, 20000);   // safety net if the socket drops
+  }
+  function pause() {
+    clearInterval(state.poll); state.poll = null; clearTimeout(refreshTimer);
+    if (state.chan) { try { db.removeChannel(state.chan); } catch (_) {} state.chan = null; }
+  }
+  function wake() {   // phone woke up / came back online
+    if (!state.active || $("community-detail").hidden) return;
+    if (state.chan && state.chan.state !== "joined" && state.chan.state !== "joining") { pause(); resume(); }
+    refreshDisplayed();
   }
 
   /* ---------- create (modal sheet, only opened by the Create button) ---------- */
@@ -363,6 +414,6 @@
   $("community-list")?.addEventListener("click", e => { if (e.target.closest("[data-cm-create]")) openCreate(); });
   $("community-create-form")?.addEventListener("submit", submitCreate);
 
-  const api = { open, pending: null };
+  const api = { open, pending: null, create: openCreate, pause, refresh: wake };
   window.lavoraCommunities = api;
 })();

@@ -477,7 +477,7 @@
 <nav class="bottom-nav" aria-label="Main">
   <button class="nav-button active" data-page="home" type="button"><svg class="ic"><use href="#i-home"/></svg><span>Home</span></button>
   <button class="nav-button" data-page="games" type="button"><svg class="ic"><use href="#i-games"/></svg><span>Games</span></button>
-  <button class="nav-button" data-page="communities" type="button"><svg class="ic"><use href="#i-chat"/></svg><span>Groups</span></button>
+  <button class="nav-button nav-create" id="nav-create" type="button" aria-label="Create a post or community" aria-haspopup="dialog"><span class="nav-plus"><svg class="ic"><use href="#i-plus"/></svg></span></button>
   <button class="nav-button" data-page="messages" type="button"><svg class="ic"><use href="#i-chat"/></svg><span>Chat</span></button>
   <button class="nav-button" data-page="profile" type="button"><svg class="ic"><use href="#i-user"/></svg><span>Profile</span></button>
 </nav>
@@ -494,7 +494,7 @@
     <nav class="sb-nav">
       <button type="button" class="sb-link active" data-nav="home"><svg class="ic"><use href="#i-home"/></svg>Home</button>
       <button type="button" class="sb-link" data-nav="games"><svg class="ic"><use href="#i-games"/></svg>Explore Games</button>
-      <button type="button" class="sb-link" data-nav="communities"><svg class="ic"><use href="#i-chat"/></svg>Communities</button>
+      <button type="button" class="sb-link" data-nav="communities"><svg class="ic"><use href="#i-users"/></svg>Communities</button>
       <button type="button" class="sb-link" data-nav="live"><svg class="ic"><use href="#i-live"/></svg>Live Arena</button>
       <button type="button" class="sb-link" data-nav="live-studio"><svg class="ic"><use href="#i-video"/></svg>Go Live Studio</button>
       <button type="button" class="sb-link" data-nav="private"><svg class="ic"><use href="#i-chat"/></svg>Private Messages</button>
@@ -580,6 +580,22 @@
     <div class="sheet-foot">
       <button type="button" class="btn btn-ghost" id="cancel-profile">Cancel</button>
       <button type="submit" form="profile-edit-form" id="save-profile" class="btn btn-primary" disabled>Save changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CREATE (+) SHEET ===== -->
+<div id="create-sheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="create-sheet-title">
+  <div class="sheet-backdrop" data-close="create-sheet"></div>
+  <div class="sheet-panel gb">
+    <div class="sheet-head">
+      <button type="button" class="icon-btn" data-close="create-sheet" aria-label="Close"><svg class="ic"><use href="#i-close"/></svg></button>
+      <h2 id="create-sheet-title">Create</h2>
+      <span class="head-spacer"></span>
+    </div>
+    <div class="sheet-body create-choices">
+      <button type="button" class="create-choice" id="create-post-choice"><span class="create-ic"><svg class="ic"><use href="#i-edit"/></svg></span><span class="create-copy"><b>New post</b><small>Share a moment with everyone</small></span></button>
+      <button type="button" class="create-choice" id="create-community-choice"><span class="create-ic"><svg class="ic"><use href="#i-users"/></svg></span><span class="create-copy"><b>New community</b><small>Start a space for your squad</small></span></button>
     </div>
   </div>
 </div>

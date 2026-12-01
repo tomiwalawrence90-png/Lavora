@@ -669,3 +669,22 @@ html[data-theme="light"] .back-btn{border-color:var(--line);background:#fff;box-
 /* header: tagline only when there is room (it was wrapping to 3 lines on phones) */
 .brand-tag{white-space:nowrap}
 @media(max-width:560px){.brand-tag{display:none}}
+
+/* ---- centre "+" in the bottom bar (replaces Groups; Communities lives in the sidebar) ---- */
+.nav-button.nav-create{flex:0 0 auto;width:62px;padding:0;justify-content:center;align-self:center;border-color:transparent;background:transparent;box-shadow:none}
+.nav-plus{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--grad-btn);box-shadow:0 6px 18px #6d4cf55c,inset 0 1px 0 #ffffff40;transition:transform .18s,box-shadow .18s}
+.nav-create .ic,.nav-create:hover .ic{stroke:#fff;width:22px;height:22px;stroke-width:2.4}
+.nav-create:active .nav-plus{transform:scale(.92)}
+.nav-create:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+html[data-theme="light"] .nav-button.nav-create,html[data-theme="light"] .nav-button.nav-create:active{background:transparent;border-color:transparent;box-shadow:none}
+
+/* ---- create sheet ---- */
+.create-choices{display:grid;gap:10px;padding-top:14px;padding-bottom:calc(20px + var(--safe-b))}
+.create-choice{display:flex;align-items:center;gap:14px;width:100%;padding:14px;text-align:left;color:var(--text);cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:18px;transition:transform .18s,border-color .18s}
+.create-choice:hover{border-color:var(--violet)}
+.create-choice:active{transform:scale(.99)}
+.create-ic{flex:0 0 46px;height:46px;display:grid;place-items:center;border-radius:14px;background:var(--grad-btn)}
+.create-ic .ic{stroke:#fff;width:22px;height:22px}
+.create-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
+.create-copy b{font-size:16px}
+.create-copy small{font-size:12.5px;color:var(--muted)}

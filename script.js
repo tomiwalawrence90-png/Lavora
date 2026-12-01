@@ -276,7 +276,7 @@ document.addEventListener("click", e => {
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
   if (!get("edit-sheet").hidden) requestCloseEdit();
-  else ["game-sheet", "search-sheet", "notif-sheet"].forEach(id => { if (!get(id).hidden) closeSheet(id); });
+  else ["game-sheet", "search-sheet", "notif-sheet", "create-sheet"].forEach(id => { if (!get(id).hidden) closeSheet(id); });
   closeMenus(); closeSidebar();
 });
 
@@ -287,7 +287,7 @@ function show(which) {
   window.scrollTo(0, 0);
 }
 const PAGES = ["home", "games", "communities", "live", "live-studio", "messages", "private", "saved", "settings", "profile", "post", "user"];
-const BOTTOM = ["home", "games", "communities", "messages", "profile"];
+const BOTTOM = ["home", "games", "messages", "profile"];
 function navigateToPage(name, { push = true, hash = null } = {}) {
   name = String(name).replace("-page", ""); if (!PAGES.includes(name)) name = "home";
   PAGES.forEach(p => { const el = get(p + "-page"); if (el) el.hidden = p !== name; });
@@ -301,7 +301,7 @@ function navigateToPage(name, { push = true, hash = null } = {}) {
   document.title = "LAVORA | " + (pt[name] || "Home");
   window.scrollTo({ top: 0 });
   if (name === "games") { renderCategories(); renderGames(); renderMyGames(); renderFeatured(); }
-  if (name === "communities") window.lavoraCommunities?.open();
+  if (name === "communities") window.lavoraCommunities?.open(); else window.lavoraCommunities?.pause?.();
   if (name === "saved") { renderSaved(); if (!postsCache.length) loadPosts().then(renderSaved); }
   if (name !== "live-studio") stopCamera();
   if (name === "messages") loadMessages();
@@ -348,8 +348,19 @@ document.addEventListener("click", e => {
   if (e.target.closest("[data-back]")) { goBack(); return; }
   const usr = e.target.closest("[data-user]"); if (usr && currentUser) { e.preventDefault(); openUser(usr.dataset.user); return; }
   const nav = e.target.closest("[data-nav]"); if (nav) { e.preventDefault(); if (!currentUser) return; navigateToPage(nav.dataset.nav); return; }
-  const btn = e.target.closest(".nav-button"); if (btn) navigateToPage(btn.dataset.page);
+  const btn = e.target.closest(".nav-button"); if (btn && btn.dataset.page) navigateToPage(btn.dataset.page);
   if (!e.target.closest(".menu") && !e.target.closest(".post-menu-btn")) closeMenus();
+});
+
+// ---------- Create (+) menu: new post or new community ----------
+listen("nav-create", "click", () => { if (currentUser) openSheet("create-sheet"); });
+listen("create-post-choice", "click", () => {
+  closeSheet("create-sheet"); navigateToPage("home");
+  setTimeout(() => { const t = get("post-content"); if (t) { t.scrollIntoView({ block: "center", behavior: "smooth" }); t.focus({ preventScroll: true }); } }, 150);
+});
+listen("create-community-choice", "click", () => {
+  closeSheet("create-sheet"); navigateToPage("communities");
+  setTimeout(() => window.lavoraCommunities?.create?.(), 80);
 });
 
 // ---------- Auth ----------
@@ -425,6 +436,7 @@ function finishEnter() {
   syncMyGamesFromProfile(); renderGames(); renderMyGames(); updateNotifBadge();
   if (window.lavoraFeatures) lavoraFeatures.onEnter();
   if (window.lavoraPrivateChat) lavoraPrivateChat.onEnter();
+  startEngagement();
   if (!LS.get("lavora_welcomed_" + currentUser.id, false)) { LS.set("lavora_welcomed_" + currentUser.id, true); addNotif("Welcome to LAVORA! Share your first post from Home."); }
 }
 
@@ -922,7 +934,9 @@ async function allPosts() {
       if (error) throw error; remote = data || [];
     } catch (err) { if (isNetErr(err)) { localMode = true; toast("Offline: showing posts saved on this device"); } else throw err; }
   }
-  return [...remote, ...localPosts(), ...(settings.seed && typeof seedPosts === "function" ? (seedSetup(), seedPosts()) : [])].sort((x, y) => new Date(y.created_at) - new Date(x.created_at));
+  const list = [...remote, ...localPosts(), ...(settings.seed && typeof seedPosts === "function" ? (seedSetup(), seedPosts()) : [])].sort((x, y) => new Date(y.created_at) - new Date(x.created_at));
+  syncEngagement(list);                   // fetch the shared like/comment numbers for these posts (runs in the background)
+  return list;
 }
 function seedSetup() {   // demo comments, plus a few starting likes/saves, added once
   if (typeof seedComments !== "function") return; let changed = false;
@@ -1005,7 +1019,7 @@ function renderPost(post, { detail = false } = {}) {
           if (pid.startsWith("local-")) LS.set("lavora_local_posts", localPosts().filter(x => String(x.id) !== pid));
           else { const { error } = await db.from("posts").delete().eq("id", post.id).eq("user_id", currentUser.id); if (error) throw error; }
         } catch (err) { return toast("Could not delete: " + err.message); }
-        postsCache = postsCache.filter(x => String(x.id) !== pid); saved.delete(pid); likes.delete(pid); delete comments[pid]; persistEngagement(); toast("Post deleted");
+        postsCache = postsCache.filter(x => String(x.id) !== pid); saved.delete(pid); likes.delete(pid); likeUsers.delete(pid); delete comments[pid]; persistEngagement(); toast("Post deleted");
         if (detail) return goBack();
         art.remove(); if (!get("posts-list").children.length) renderFeed();
       }); m.appendChild(d);
@@ -1025,17 +1039,15 @@ function renderPost(post, { detail = false } = {}) {
   // counts row
   const counts = document.createElement("div"); counts.className = "post-counts";
   function refreshCounts() {
-    const l = (post.seed_likes || 0) + (likes.has(pid) ? 1 : 0), c = (comments[pid] || []).length; counts.hidden = !l && !c; counts.replaceChildren();
+    const l = likeTotal(pid, post), c = (comments[pid] || []).length; counts.hidden = !l && !c; counts.replaceChildren();
     const a = document.createElement("span"); a.textContent = l ? `${l} like${l > 1 ? "s" : ""}` : ""; const b = document.createElement("button"); b.type = "button"; b.className = "link-count";
     b.textContent = c ? `${c} comment${c > 1 ? "s" : ""}` : ""; b.addEventListener("click", goComments); counts.append(a, b);
   }
   refreshCounts();
   // action bar: like · comment · share · save
   const bar = document.createElement("div"); bar.className = "post-bar";
-  const likeBtn = actionBtn("heart", "Like", likes.has(pid), () => {
-    likes.has(pid) ? likes.delete(pid) : likes.add(pid); persistEngagement();
-    const on = likes.has(pid); likeBtn.classList.toggle("on", on); likeBtn.setAttribute("aria-pressed", on); refreshCounts();
-  }, "like");
+  const likeBtn = actionBtn("heart", "Like", iLike(pid), () => toggleLike(pid), "like");
+  art._sync = () => { refreshCounts(); const on = iLike(pid); likeBtn.classList.toggle("on", on); likeBtn.setAttribute("aria-pressed", on); };   // called when likes/comments change anywhere
   const cBtn = actionBtn("comment", "Comment", false, goComments);
   const shBtn = actionBtn("share", "Share", false, async () => {
     const text = (post.content || "Check this out on LAVORA").slice(0, 200), url = location.origin + location.pathname + "#post/" + encodeURIComponent(pid);
@@ -1049,7 +1061,123 @@ function renderPost(post, { detail = false } = {}) {
   bar.append(likeBtn, cBtn, shBtn, sBtn); art.append(counts, bar);
   return art;
 }
-function persistEngagement() { LS.set("lavora_likes", [...likes]); LS.set("lavora_saved", [...saved]); LS.set("lavora_comments", comments); }
+function persistEngagement() {   // only device-only posts are stored locally; shared likes/comments live in Supabase
+  LS.set("lavora_likes", [...likes].filter(id => !isRemotePost(id)));
+  LS.set("lavora_saved", [...saved]);
+  LS.set("lavora_comments", Object.fromEntries(Object.entries(comments).filter(([id]) => !isRemotePost(id))));
+}
+
+// ---------- Shared likes & comments (Supabase + Realtime) ----------
+// Posts stored on the server (not demo "seed-" posts or on-device "local-" posts) keep their likes and comments in
+// public.post_likes / public.post_comments, so every phone sees the same numbers. Run supabase/migrations/20261202_engagement_realtime.sql once.
+const likeUsers = new Map();            // postId -> Set(userId who liked it)
+const likePending = new Set();          // posts with a like write in flight (our own realtime echoes are ignored meanwhile)
+const likeQueue = new Map();            // postId -> promise chain, so quick taps are written in order
+let engChannel = null, engTimer = null, engagementOff = false, engWarned = false;
+const byTime = (a, b) => new Date(a.created_at) - new Date(b.created_at);
+const isRemotePost = pid => !!db && !localMode && !engagementOff && !!currentUser && !/^(seed-|local-)/.test(String(pid));
+const iLike = pid => isRemotePost(pid) ? !!likeUsers.get(String(pid))?.has(currentUser.id) : likes.has(String(pid));
+const likeTotal = (pid, post) => ((post && post.seed_likes) || 0) + (isRemotePost(pid) ? (likeUsers.get(String(pid))?.size || 0) : (likes.has(String(pid)) ? 1 : 0));
+const missingTable = e => !!e && (e.code === "PGRST205" || e.code === "42P01" || /schema cache|does not exist/i.test(e.message || ""));
+function setLiked(pid, userId, on) { let s = likeUsers.get(pid); if (!s) likeUsers.set(pid, s = new Set()); on ? s.add(userId) : s.delete(userId); }
+function engagementUnavailable(err) {    // SQL not run yet: keep working on this device instead of showing errors
+  engagementOff = true; console.warn("LAVORA: shared likes/comments are off until 20261202_engagement_realtime.sql is run.", err);
+  if (!engWarned) { engWarned = true; toast("Likes & comments stay on this device until the new SQL is run"); }
+  renderFeed();
+}
+function refreshEngagementUI(pid, { comments: withComments = false } = {}) {   // update numbers in place: no feed reload, no scroll jump
+  const sel = pid ? `.lavora-post[data-post="${String(pid).replace(/["\\]/g, "\\$&")}"]` : ".lavora-post";
+  document.querySelectorAll(sel).forEach(a => a._sync && a._sync());
+  if (withComments && detailPost && !get("post-page").hidden && (!pid || String(detailPost.id) === String(pid))) {
+    const old = get("post-detail").querySelector(".post-comments"); if (old) old.replaceWith(buildCommentsSection(detailPost));
+  }
+}
+async function syncEngagement(posts = postsCache) {
+  if (!db || localMode || engagementOff || !currentUser) return;
+  const ids = [...new Set((posts || []).map(p => String(p.id)).filter(isRemotePost))]; if (!ids.length) return;
+  try {
+    const [lk, cm] = await Promise.all([
+      db.from("post_likes").select("post_id,user_id").in("post_id", ids),
+      db.from("post_comments").select("id,post_id,user_id,content,created_at").in("post_id", ids).order("created_at", { ascending: true }).limit(1000)
+    ]);
+    const err = lk.error || cm.error; if (err) throw err;
+    const likeSets = new Map(ids.map(id => [id, new Set()])), cmts = new Map(ids.map(id => [id, []]));
+    (lk.data || []).forEach(r => likeSets.get(String(r.post_id))?.add(r.user_id));
+    (cm.data || []).forEach(r => cmts.get(String(r.post_id))?.push(r));
+    ids.forEach(id => {
+      likeUsers.set(id, likePending.has(id) && likeUsers.has(id) ? likeUsers.get(id) : likeSets.get(id));   // never undo a tap that is still being saved
+      comments[id] = cmts.get(id).concat((comments[id] || []).filter(c => c.pending));                         // keep comments still being sent
+    });
+    await fetchProfiles((cm.data || []).map(r => r.user_id));
+    refreshEngagementUI(null, { comments: true });
+  } catch (err) {
+    if (missingTable(err)) engagementUnavailable(err); else console.warn("LAVORA: could not refresh likes/comments:", err.message || err);
+  }
+}
+function toggleLike(pid) {
+  pid = String(pid);
+  if (!isRemotePost(pid)) { likes.has(pid) ? likes.delete(pid) : likes.add(pid); persistEngagement(); refreshEngagementUI(pid); return; }
+  setLiked(pid, currentUser.id, !iLike(pid)); refreshEngagementUI(pid);   // instant on this phone, then saved
+  likePending.add(pid);
+  const job = (likeQueue.get(pid) || Promise.resolve()).then(async () => {
+    const q = iLike(pid)
+      ? db.from("post_likes").upsert({ post_id: pid, user_id: currentUser.id }, { onConflict: "post_id,user_id", ignoreDuplicates: true })
+      : db.from("post_likes").delete().eq("post_id", pid).eq("user_id", currentUser.id);
+    const { error } = await q;
+    if (error) { likePending.delete(pid); if (missingTable(error)) engagementUnavailable(error); else { toast("Could not save your like: " + error.message); await syncEngagement(postsCache.filter(p => String(p.id) === pid)); } }
+  }).catch(err => { likePending.delete(pid); toast("Could not save your like: " + (err.message || err)); });
+  likeQueue.set(pid, job);
+  job.then(() => { if (likeQueue.get(pid) === job) { likeQueue.delete(pid); likePending.delete(pid); } });
+}
+function onLikeEvent(p) {
+  const r = p.eventType === "DELETE" ? p.old : p.new; if (!r || r.post_id == null || !currentUser) return;
+  const pid = String(r.post_id), mine = r.user_id === currentUser.id, on = p.eventType !== "DELETE";
+  if ((mine && likePending.has(pid)) || !isRemotePost(pid)) return;
+  const post = postsCache.find(x => String(x.id) === pid); if (!post) return;
+  const was = !!likeUsers.get(pid)?.has(r.user_id);
+  setLiked(pid, r.user_id, on); refreshEngagementUI(pid);
+  if (on && !was && !mine && post.user_id === currentUser.id) fetchProfiles([r.user_id]).then(() => addNotif(`${nameFor(r.user_id)} liked your post`));
+}
+function onCommentEvent(p) {
+  const r = p.eventType === "DELETE" ? p.old : p.new; if (!r || !currentUser) return;
+  if (p.eventType === "DELETE") {
+    Object.keys(comments).forEach(pid => { if (isRemotePost(pid) && (comments[pid] || []).some(c => c.id === r.id)) { comments[pid] = comments[pid].filter(c => c.id !== r.id); refreshEngagementUI(pid, { comments: true }); } });
+    return;
+  }
+  if (r.post_id == null) return;
+  const pid = String(r.post_id), post = postsCache.find(x => String(x.id) === pid); if (!post || !isRemotePost(pid)) return;
+  let arr = comments[pid] || (comments[pid] = []); if (arr.some(c => c.id === r.id)) return;
+  if (r.user_id === currentUser.id) arr = comments[pid] = arr.filter(c => !(c.pending && c.content === r.content));   // our own comment arriving back
+  arr.push({ id: r.id, user_id: r.user_id, content: r.content, created_at: r.created_at }); arr.sort(byTime);
+  refreshEngagementUI(pid);
+  fetchProfiles([r.user_id]).then(() => {
+    refreshEngagementUI(pid, { comments: true });
+    if (r.user_id !== currentUser.id && post.user_id === currentUser.id) addNotif(`${nameFor(r.user_id)} commented on your post`);
+  });
+}
+function startEngagement() {
+  if (!db || localMode || engagementOff || !currentUser) return;
+  if (!engChannel) {
+    engChannel = db.channel("lavora-engagement")
+      .on("postgres_changes", { event: "*", schema: "public", table: "post_likes" }, onLikeEvent)
+      .on("postgres_changes", { event: "*", schema: "public", table: "post_comments" }, onCommentEvent)
+      .subscribe(status => { if (status === "SUBSCRIBED") syncEngagement(); });   // catch up on anything missed while connecting
+  }
+  clearInterval(engTimer); engTimer = setInterval(() => { if (!document.hidden) syncEngagement(); }, 20000);   // safety net if the socket drops
+}
+function stopEngagement() {
+  clearInterval(engTimer); engTimer = null;
+  if (engChannel && db) { try { db.removeChannel(engChannel); } catch (_) {} }
+  engChannel = null; likeUsers.clear(); likePending.clear(); likeQueue.clear();
+}
+function wakeEngagement() {   // phone woke up / came back online: reconnect if needed, then catch up right away
+  if (!currentUser || localMode) return;
+  if (engChannel && engChannel.state !== "joined" && engChannel.state !== "joining") { try { db.removeChannel(engChannel); } catch (_) {} engChannel = null; startEngagement(); }
+  syncEngagement(); window.lavoraCommunities?.refresh?.();
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) wakeEngagement(); });
+window.addEventListener("online", wakeEngagement);
+window.addEventListener("focus", wakeEngagement);
 // ---------- Post detail page (comments under the post) ----------
 let detailPost = null;
 async function openPost(id, { push = true, focus = false } = {}) {
@@ -1064,12 +1192,15 @@ async function openPost(id, { push = true, focus = false } = {}) {
   if (!post) { box.innerHTML = '<div class="empty-state gb"><h3>Post not found</h3><p>It may have been deleted.</p></div>'; get("detail-comment-form").hidden = true; return; }
   get("detail-comment-form").hidden = false;
   await fetchProfiles([post.user_id, ...(comments[id] || []).map(c => c.user_id)]);
-  renderPostDetail(post); if (focus) setTimeout(() => get("detail-comment-input").focus(), 60);
+  renderPostDetail(post); syncEngagement([post]); if (focus) setTimeout(() => get("detail-comment-input").focus(), 60);
 }
 function renderPostDetail(post) {
-  detailPost = post; const pid = String(post.id), box = get("post-detail"); box.replaceChildren();
+  detailPost = post; const box = get("post-detail"); box.replaceChildren();
   box.appendChild(renderPost(post, { detail: true }));
-  const sec = document.createElement("section"), arr = comments[pid] || []; sec.className = "post-comments";
+  box.appendChild(buildCommentsSection(post));
+}
+function buildCommentsSection(post) {
+  const pid = String(post.id), arr = comments[pid] || [], sec = document.createElement("section"); sec.className = "post-comments";
   const h = document.createElement("h3"); h.textContent = arr.length ? `Comments · ${arr.length}` : "Comments"; sec.appendChild(h);
   if (!arr.length) { const p = document.createElement("p"); p.className = "muted"; p.textContent = "No comments yet. Start the conversation."; sec.appendChild(p); }
   arr.forEach(c => {
@@ -1077,21 +1208,38 @@ function renderPostDetail(post) {
     const av = document.createElement("div"); av.className = "avatar sm link-user"; av.dataset.user = c.user_id; setAvatar(av, avatarFor(c.user_id), nameFor(c.user_id));
     const bub = document.createElement("div"); bub.className = "comment-bubble"; bub.innerHTML = '<b class="link-user"></b><span></span><div class="comment-meta"><time></time></div>';
     const nb = bub.querySelector("b"); nb.textContent = nameFor(c.user_id); nb.dataset.user = c.user_id;
-    bub.querySelector("span").textContent = c.content; bub.querySelector("time").textContent = timeAgo(c.created_at);
-    if (c.user_id === currentUser.id) {
+    bub.querySelector("span").textContent = c.content; bub.querySelector("time").textContent = c.pending ? "Sending…" : timeAgo(c.created_at);
+    if (c.user_id === currentUser.id && !c.pending) {
       const d = document.createElement("button"); d.type = "button"; d.className = "link-btn danger"; d.textContent = "Delete";
-      d.addEventListener("click", () => { comments[pid] = (comments[pid] || []).filter(x => x.id !== c.id); persistEngagement(); renderPostDetail(post); });
+      d.addEventListener("click", () => deleteComment(post, c));
       bub.querySelector(".comment-meta").appendChild(d);
     }
     row.append(av, bub); sec.appendChild(row);
   });
-  box.appendChild(sec);
+  return sec;
 }
-listen("detail-comment-form", "submit", e => {
+function deleteComment(post, c) {
+  const pid = String(post.id); comments[pid] = (comments[pid] || []).filter(x => x.id !== c.id);
+  if (!isRemotePost(pid)) persistEngagement();
+  refreshEngagementUI(pid, { comments: true });
+  if (isRemotePost(pid)) db.from("post_comments").delete().eq("id", c.id).eq("user_id", currentUser.id).then(({ error }) => { if (error) { toast("Could not delete: " + error.message); syncEngagement([post]); } });
+}
+listen("detail-comment-form", "submit", async e => {
   e.preventDefault(); const inp = get("detail-comment-input"), v = inp.value.trim(); if (!v || !detailPost || !currentUser) return;
-  const pid = String(detailPost.id); (comments[pid] = comments[pid] || []).push({ id: uid(), user_id: currentUser.id, name: nameFor(currentUser.id), content: v, created_at: new Date().toISOString() });
-  persistEngagement(); inp.value = ""; renderPostDetail(detailPost); inp.focus();
-  if (detailPost.user_id !== currentUser.id) addNotif(`You commented on ${nameFor(detailPost.user_id)}'s post`);
+  const post = detailPost, pid = String(post.id), told = () => { if (post.user_id !== currentUser.id) addNotif(`You commented on ${nameFor(post.user_id)}'s post`); };
+  if (!isRemotePost(pid)) {   // demo / on-device post
+    (comments[pid] = comments[pid] || []).push({ id: uid(), user_id: currentUser.id, name: nameFor(currentUser.id), content: v, created_at: new Date().toISOString() });
+    persistEngagement(); inp.value = ""; renderPostDetail(post); inp.focus(); told(); return;
+  }
+  const tmp = { id: "tmp-" + uid(), user_id: currentUser.id, content: v, created_at: new Date().toISOString(), pending: true };
+  (comments[pid] = comments[pid] || []).push(tmp); inp.value = ""; refreshEngagementUI(pid, { comments: true }); inp.focus();   // shows instantly as "Sending…"
+  const { data, error } = await db.from("post_comments").insert({ post_id: pid, user_id: currentUser.id, content: v }).select("id,post_id,user_id,content,created_at").single();
+  const list = comments[pid] = (comments[pid] || []).filter(c => c.id !== tmp.id);
+  if (error) {
+    if (missingTable(error)) engagementUnavailable(error); else toast("Could not post your comment: " + error.message);
+    if (!inp.value) inp.value = v;
+  } else { if (!list.some(c => c.id === data.id)) { list.push(data); list.sort(byTime); } told(); }
+  refreshEngagementUI(pid, { comments: true });
 });
 
 // ---------- Other users' profiles ----------
@@ -1251,6 +1399,7 @@ async function doLogout() {
   resetSession();
 }
 function resetSession() {
+  stopEngagement(); window.lavoraCommunities?.pause?.();
   document.body.classList.remove("on-post"); currentUser = null; currentProfile = null; profileCache.clear(); seenMessageIds.clear(); postsCache = [];
   get("posts-list").replaceChildren(); get("chat-messages").replaceChildren(); if (window.lavoraFeatures) lavoraFeatures.onLeave();
   if (window.lavoraPrivateChat) lavoraPrivateChat.onLeave(); closeSidebar(); history.replaceState(null, "", location.pathname); show("welcome");
