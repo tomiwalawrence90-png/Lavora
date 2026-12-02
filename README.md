@@ -125,3 +125,9 @@ Outfit (UI) and Orbitron (LAVORA wordmark) load from Google Fonts; system fonts 
 - Community pages now update votes and comment counts in place, and show a "New posts · tap to load" pill when someone else posts.
 - **Bottom bar:** Groups was replaced by a centre **+** (new post / new community). Communities is in the sidebar menu.
 - Service-worker cache is now `lavora-v18`.
+
+## Video player
+- Videos in posts (feed, post page and the composer preview) use a custom player: `player.js` + `player.css`. If `player.js` fails to load, the browser's own controls are used instead.
+- Touch: tap to show controls or resume, double-tap the left/right side to skip 10 s, drag the bar to scrub. Mouse: click = play/pause, double-click = fullscreen, hover the bar for a time preview, hover the speaker for volume. Keyboard (click the video first): Space/K, arrows, M, F.
+- Also: speed button (1×, 1.25×, 1.5×, 2×, 0.5×), buffered/loading indicator, replay at the end, only one video plays at a time, and your mute/volume choice is remembered.
+- Service-worker cache is now `lavora-v19`.

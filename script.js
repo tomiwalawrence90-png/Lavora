@@ -914,7 +914,7 @@ function pickMedia(e) {
   const media = document.createElement(file.type.startsWith("video") ? "video" : "img"); media.src = URL.createObjectURL(file);
   if (media.tagName === "VIDEO") { media.controls = true; media.muted = true; media.playsInline = true; }
   const rm = document.createElement("button"); rm.type = "button"; rm.className = "media-remove"; rm.setAttribute("aria-label", "Remove attachment"); rm.innerHTML = icon("close");
-  rm.addEventListener("click", clearMedia); box.append(media, rm); box.hidden = false; syncComposer();
+  rm.addEventListener("click", clearMedia); box.append(media.tagName === "VIDEO" && window.lavoraPlayer ? lavoraPlayer(media) : media, rm); box.hidden = false; syncComposer();
 }
 listen("post-photo", "change", pickMedia); listen("post-video", "change", pickMedia);
 function clearMedia() { selectedMedia = null; const b = get("post-media-preview"); b.replaceChildren(); b.hidden = true; syncComposer(); }
@@ -1034,7 +1034,7 @@ function renderPost(post, { detail = false } = {}) {
     const vid = isVideoUrl(post.image_url) || /^data:video/.test(post.image_url);
     const m = document.createElement(vid ? "video" : "img"); m.className = "post-media" + (detail ? " full" : ""); m.src = post.image_url;
     if (vid) { m.controls = true; m.playsInline = true; m.preload = "metadata"; if (settings.autoplay) { m.muted = true; m.loop = true; observeAutoplay(m); } } else { m.alt = "Post media"; m.loading = "lazy"; if (!detail) { m.classList.add("tap"); m.addEventListener("click", open); } }
-    art.appendChild(m);
+    art.appendChild(vid && window.lavoraPlayer ? lavoraPlayer(m, { full: detail }) : m);   // custom player (player.js); falls back to native controls
   }
   // counts row
   const counts = document.createElement("div"); counts.className = "post-counts";

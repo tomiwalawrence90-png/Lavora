@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "lavora-v18";
+const CACHE_NAME = "lavora-v19";
 
 const APP_FILES = [
   "./",
@@ -10,9 +10,11 @@ const APP_FILES = [
   "./features.js",
   "./private-chat.js",
   "./communities.js",
+  "./player.js",
   "./features.css",
   "./live.css",
   "./communities.css",
+  "./player.css",
   "./live.js",
   "./manifest.json",
   "./icons/icon-192.png",

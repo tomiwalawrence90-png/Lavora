@@ -1,0 +1,114 @@
+/* =========================================================
+   LAVORA — video player (player.js)
+   Always dark over the picture, in both light and dark themes.
+========================================================= */
+.lp{--p:0%;--b:0%;position:relative;margin-top:10px;border-radius:18px;overflow:hidden;background:#000;color:#fff;isolation:isolate;
+  user-select:none;-webkit-user-select:none;outline:none;box-shadow:0 0 0 1px #ffffff14,0 10px 28px #0000003d}
+.lp:focus-visible{box-shadow:0 0 0 2px var(--mint)}
+.lp-video{display:block;width:100%;max-height:520px;aspect-ratio:16/9;object-fit:contain;background:#000}
+.lp.full .lp-video{max-height:none}
+.lp-hit{position:absolute;inset:0;z-index:1;cursor:pointer;touch-action:manipulation}
+.lp.is-playing:not(.lp-ui) .lp-hit{cursor:none}
+
+/* soft vignette before the first play so the button and duration read clearly */
+.lp.is-idle::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at 50% 50%,#0000 28%,#0000005c 100%),linear-gradient(#0000 55%,#0000009e)}
+
+/* ---- big centre button ---- */
+.lp-big{position:absolute;left:50%;top:50%;z-index:3;width:68px;height:68px;margin:-34px 0 0 -34px;display:grid;place-items:center;padding:0;cursor:pointer;color:#fff;
+  border:1.5px solid transparent;border-radius:50%;
+  background:linear-gradient(#0c0e1dcc,#0c0e1dcc) padding-box,linear-gradient(135deg,#8b5cf6,#4f7bff 55%,#2cf5b0) border-box;
+  box-shadow:0 10px 30px #0008,0 0 0 0 #8b5cf600;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform .2s,opacity .2s}
+.lp-big svg{width:30px;height:30px;margin-left:3px}
+.lp.is-ended .lp-big svg{margin-left:0}
+.lp-big:active{transform:scale(.94)}
+.lp-big:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.lp.is-idle .lp-big{animation:lpPulse 2.6s ease-out infinite}
+@keyframes lpPulse{0%{box-shadow:0 10px 30px #0008,0 0 0 0 #8b5cf66e}70%,100%{box-shadow:0 10px 30px #0008,0 0 0 20px #8b5cf600}}
+.lp.is-playing .lp-big,.lp.is-waiting .lp-big,.lp.is-error .lp-big{opacity:0;pointer-events:none;transform:scale(.82)}
+
+/* ---- duration badge (before playing) ---- */
+.lp-dur{position:absolute;left:12px;bottom:12px;z-index:2;display:none;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700;letter-spacing:.02em;
+  font-variant-numeric:tabular-nums;background:#000a;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.lp.is-idle .lp-dur:not(:empty){display:block}
+
+/* ---- loading ring ---- */
+.lp-spin{position:absolute;left:50%;top:50%;z-index:3;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid #ffffff2e;border-top-color:var(--mint);opacity:0;pointer-events:none;transition:opacity .2s}
+.lp.is-waiting .lp-spin{opacity:1;animation:lpSpin .8s linear infinite}
+@keyframes lpSpin{to{transform:rotate(360deg)}}
+
+/* ---- double-tap skip feedback ---- */
+.lp-seek{position:absolute;top:0;bottom:0;z-index:2;width:36%;display:grid;place-items:center;pointer-events:none;opacity:0}
+.lp-seek.left{left:0;background:radial-gradient(circle at 30% 50%,#ffffff33,#fff0 68%)}
+.lp-seek.right{right:0;background:radial-gradient(circle at 70% 50%,#ffffff33,#fff0 68%)}
+.lp-seek span{font-size:14px;font-weight:800;letter-spacing:.02em;text-shadow:0 1px 8px #000b}
+.lp-seek.go{animation:lpSeek .6s ease-out}
+@keyframes lpSeek{0%{opacity:0;transform:scale(.92)}22%{opacity:1;transform:none}100%{opacity:0}}
+
+/* ---- thin progress line while the controls are hidden ---- */
+.lp-mini{position:absolute;left:0;right:0;bottom:0;z-index:2;height:3px;background:#ffffff26;opacity:0;pointer-events:none;transition:opacity .2s}
+.lp-mini i{display:block;height:100%;width:var(--p);background:linear-gradient(90deg,#8b5cf6,#2cf5b0)}
+.lp.is-playing:not(.lp-ui) .lp-mini{opacity:1}
+
+/* ---- control bar ---- */
+.lp-bar{position:absolute;left:0;right:0;bottom:0;z-index:4;padding:36px 10px 6px;background:linear-gradient(#0000,#000000c2);
+  opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .22s,transform .22s}
+.lp.lp-ui .lp-bar,.lp.is-paused:not(.is-idle) .lp-bar,.lp.is-scrub .lp-bar{opacity:1;transform:none}
+/* only the real controls take taps; the soft gradient above them lets taps through to the picture */
+.lp.lp-ui .lp-bar>*,.lp.is-paused:not(.is-idle) .lp-bar>*,.lp.is-scrub .lp-bar>*{pointer-events:auto}
+
+.lp-track{position:relative;height:22px;margin:0 3px;display:flex;align-items:center;cursor:pointer;touch-action:none}
+.lp-rail{position:relative;width:100%;height:4px;border-radius:99px;background:#ffffff33;transition:height .15s}
+.lp.is-scrub .lp-rail{height:7px}
+.lp-buf,.lp-fill{position:absolute;left:0;top:0;bottom:0;border-radius:inherit}
+.lp-buf{width:var(--b);background:#ffffff45}
+.lp-fill{width:var(--p);background:linear-gradient(90deg,#8b5cf6,#4f7bff 58%,#2cf5b0)}
+.lp-thumb{position:absolute;top:50%;left:var(--p);width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px #8b5cf65c,0 2px 6px #0009;transform:scale(0);transition:transform .15s}
+.lp.is-scrub .lp-thumb{transform:scale(1.15)}
+.lp-tip{position:absolute;bottom:24px;left:clamp(26px,var(--tp,0%),calc(100% - 26px));transform:translateX(-50%);padding:3px 8px;border-radius:8px;background:#0c0e1de8;
+  font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s}
+.lp.is-scrub .lp-tip{opacity:1}
+@media(hover:hover){
+  .lp-track:hover .lp-rail{height:7px}
+  .lp-track:hover .lp-thumb{transform:scale(1)}
+  .lp-track:hover .lp-tip{opacity:1}
+}
+@media(hover:none){.lp-thumb{transform:scale(.7)}}
+
+.lp-row{display:flex;align-items:center;gap:2px}
+.lp-btn{flex:none;width:38px;height:38px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:transparent;color:#fff;cursor:pointer;transition:background .15s,transform .15s}
+.lp-btn svg{width:22px;height:22px}
+.lp-btn:hover{background:#ffffff24}
+.lp-btn:active{transform:scale(.9)}
+.lp-btn:focus-visible{outline:2px solid var(--mint);outline-offset:-2px}
+.lp-time{margin-left:6px;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lp-time b{font-weight:700}
+.lp-time span{opacity:.7}
+.lp-gap{flex:1}
+.lp-btn.lp-rate{width:auto;min-width:42px;padding:0 10px;border-radius:99px;font-size:12.5px;font-weight:800;letter-spacing:.02em}
+.lp-btn.lp-rate.on{background:#ffffff26;color:var(--mint)}
+.lp-vol{display:flex;align-items:center}
+.lp .lp-range{display:none;-webkit-appearance:none;appearance:none;width:0;height:4px;min-height:0;margin:0;padding:0;border:0;border-radius:99px;box-shadow:none;opacity:0;cursor:pointer;
+  background:linear-gradient(90deg,#fff var(--v,100%),#ffffff40 var(--v,100%));transition:width .2s,opacity .2s,margin .2s}
+.lp .lp-range:focus{border:0;box-shadow:none;outline:none}
+.lp-range::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:#fff;border:0}
+.lp-range::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#fff;border:0}
+@media(hover:hover){
+  .lp .lp-range{display:block}
+  .lp-vol:hover .lp-range,.lp .lp-range:focus-visible{width:72px;opacity:1;margin:0 8px 0 2px}
+}
+
+/* ---- error ---- */
+.lp-err{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:20px;text-align:center;background:#0b0d1fe8;color:#ffd0da;font-size:14px;font-weight:600}
+.lp-err[hidden]{display:none}
+
+/* ---- fullscreen ---- */
+.lp.is-fs{width:100%;height:100%;margin:0;display:flex;align-items:center;justify-content:center;border-radius:0;box-shadow:none}
+.lp.is-fs .lp-video{width:100%;height:100%;max-height:none;aspect-ratio:auto;object-fit:contain}
+.lp.is-fs .lp-bar{padding:48px max(16px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left))}
+
+/* ---- composer preview: same player, tucked into the attachment box ---- */
+.media-preview .lp{margin-top:0;border-radius:0;box-shadow:none}
+.media-preview .lp .lp-video{max-height:300px;object-fit:contain}
+.media-remove{z-index:6}
+
+@media(max-width:380px){.lp-time{font-size:11.5px}.lp-btn{width:34px}.lp-big{width:60px;height:60px;margin:-30px 0 0 -30px}}
